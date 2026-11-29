@@ -23,6 +23,15 @@ def test_empty_report():
     assert report["events_by_type"] == {}
     assert report["events_by_day"] == {}
     assert report["sessions_by_day"] == {}
+    assert report["min_duration"] == 0.0
+    assert report["max_duration"] == 0.0
+    assert report["median_duration"] == 0.0
+    assert report["duration_distribution"] == {
+        "0-10s": 0,
+        "10-60s": 0,
+        "60-300s": 0,
+        "300s+": 0,
+    }
 
 
 def test_analytics_aggregation():
@@ -62,6 +71,15 @@ def test_analytics_aggregation():
     assert report["sessions_by_day"] == {
         "2026-01-01": 1,
         "2026-01-02": 1,
+    }
+    assert report["min_duration"] == 30
+    assert report["max_duration"] == 60
+    assert report["median_duration"] == 45.0
+    assert report["duration_distribution"] == {
+        "0-10s": 0,
+        "10-60s": 1,
+        "60-300s": 1,
+        "300s+": 0,
     }
 
 

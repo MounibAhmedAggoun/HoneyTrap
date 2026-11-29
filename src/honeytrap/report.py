@@ -1,5 +1,6 @@
 from collections import Counter
 from datetime import datetime
+from statistics import median
 
 
 def generate_report(events: list[dict]) -> dict:
@@ -18,6 +19,8 @@ def generate_report(events: list[dict]) -> dict:
         if event.get("event_type") == "connection_closed"
         and isinstance(event.get("details"), dict)
         and isinstance(event["details"].get("duration"), (int, float))
+        and not isinstance(event["details"]["duration"], bool)
+        and event["details"]["duration"] >= 0
     ]
 
     sessions = {
@@ -59,6 +62,13 @@ def generate_report(events: list[dict]) -> dict:
         for timestamp in session_first_seen.values()
     )
 
+    duration_distribution = {
+        "0-10s": sum(0 <= d < 10 for d in durations),
+        "10-60s": sum(10 <= d < 60 for d in durations),
+        "60-300s": sum(60 <= d < 300 for d in durations),
+        "300s+": sum(d >= 300 for d in durations),
+    }
+
     return {
         "total_events": len(events),
         "connections_opened": opened,
@@ -68,6 +78,10 @@ def generate_report(events: list[dict]) -> dict:
         if durations
         else 0.0,
         "total_duration": round(sum(durations), 2),
+        "min_duration": min(durations) if durations else 0.0,
+        "max_duration": max(durations) if durations else 0.0,
+        "median_duration": median(durations) if durations else 0.0,
+        "duration_distribution": duration_distribution,
         "events_by_type": dict(event_counts),
         "events_by_day": dict(sorted(events_by_day.items())),
         "sessions_by_day": dict(sorted(sessions_by_day.items())),

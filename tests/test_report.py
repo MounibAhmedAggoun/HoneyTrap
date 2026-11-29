@@ -14,4 +14,13 @@ def test_empty_report():
         "events_by_type": {},
         "events_by_day": {},
         "sessions_by_day": {},
+        "min_duration": 0.0,
+        "max_duration": 0.0,
+        "median_duration": 0.0,
+        "duration_distribution": {
+            "0-10s": 0,
+            "10-60s": 0,
+            "60-300s": 0,
+            "300s+": 0,
+        },
     }
