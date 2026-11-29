@@ -124,3 +124,37 @@ def generate_report(events: list[dict]) -> dict:
         "events_per_client": events_per_client,
         "most_active_clients": most_active_clients,
     }
+
+def generate_event_timeline(events: list[dict]) -> list[dict]:
+    def sort_key(event):
+        timestamp = event.get("timestamp")
+
+        if not isinstance(timestamp, str):
+            return (1, datetime.max)
+
+        try:
+            parsed = datetime.fromisoformat(
+                timestamp.replace("Z", "+00:00")
+            )
+
+            if parsed.tzinfo is not None:
+                parsed = parsed.timestamp()
+                return (0, parsed)
+
+            return (0, parsed.timestamp())
+
+        except (ValueError, OverflowError, OSError):
+            return (1, datetime.max)
+
+    timeline = [
+        {
+            "timestamp": event.get("timestamp"),
+            "event_type": event.get("event_type"),
+            "session_id": event.get("session_id"),
+            "client_ip": event.get("client_ip"),
+        }
+        for event in events
+        if isinstance(event, dict)
+    ]
+
+    return sorted(timeline, key=sort_key)

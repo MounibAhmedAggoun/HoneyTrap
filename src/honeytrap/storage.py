@@ -3,7 +3,7 @@ import threading
 from pathlib import Path
 
 from honeytrap.events import Event
-from honeytrap.report import generate_report
+from honeytrap.report import generate_event_timeline, generate_report
 
 
 class EventStorage:
@@ -29,3 +29,7 @@ class EventStorage:
     def generate_report(self) -> dict:
         events = self.load_all()
         return generate_report(events)
+
+    def generate_timeline(self) -> list[dict]:
+        events = self.load_all()
+        return generate_event_timeline(events)
