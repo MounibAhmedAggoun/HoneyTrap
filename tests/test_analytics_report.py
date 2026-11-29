@@ -111,3 +111,49 @@ def test_invalid_timestamps_skipped_in_time_analytics():
     assert report["total_events"] == 2
     assert report["events_by_day"] == {"2026-01-01": 1}
     assert report["sessions_by_day"] == {"2026-01-01": 1}
+
+def test_client_analytics():
+    events = [
+        make_event("connection_opened", "s1", "2026-01-01T10:00:00Z"),
+        make_event("activity", "s1", "2026-01-01T10:00:05Z"),
+        make_event("connection_opened", "s2", "2026-01-01T11:00:00Z"),
+        make_event("connection_opened", "s3", "2026-01-01T12:00:00Z"),
+        make_event("activity", "s3", "2026-01-01T12:00:05Z"),
+    ]
+
+    events[0]["client_ip"] = "192.168.1.10"
+    events[1]["client_ip"] = "192.168.1.10"
+    events[2]["client_ip"] = "192.168.1.10"
+    events[3]["client_ip"] = "10.0.0.5"
+    events[4]["client_ip"] = "10.0.0.5"
+
+    report = generate_report(events)
+
+    assert report["unique_clients"] == 2
+    assert report["sessions_per_client"] == {
+        "10.0.0.5": 1,
+        "192.168.1.10": 2,
+    }
+    assert report["events_per_client"] == {
+        "10.0.0.5": 2,
+        "192.168.1.10": 3,
+    }
+    assert report["most_active_clients"][0] == {
+        "client_ip": "192.168.1.10",
+        "total_events": 3,
+        "total_sessions": 2,
+    }
+
+
+def test_client_analytics_ignores_missing_client_ip():
+    events = [
+        make_event("connection_opened", "s1", "2026-01-01T10:00:00Z"),
+        make_event("activity", "s1", "2026-01-01T10:00:05Z"),
+    ]
+
+    report = generate_report(events)
+
+    assert report["unique_clients"] == 0
+    assert report["sessions_per_client"] == {}
+    assert report["events_per_client"] == {}
+    assert report["most_active_clients"] == []

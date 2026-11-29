@@ -23,4 +23,8 @@ def test_empty_report():
             "60-300s": 0,
             "300s+": 0,
         },
+        "unique_clients": 0,
+        "sessions_per_client": {},
+        "events_per_client": {},
+        "most_active_clients": [],
     }

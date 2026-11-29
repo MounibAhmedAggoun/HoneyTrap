@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 from statistics import median
 
@@ -69,6 +69,40 @@ def generate_report(events: list[dict]) -> dict:
         "300s+": sum(d >= 300 for d in durations),
     }
 
+    client_sessions = defaultdict(set)
+    client_event_counts = Counter()
+
+    for event in events:
+        client_ip = event.get("client_ip")
+        session_id = event.get("session_id")
+
+        if not isinstance(client_ip, str) or not client_ip:
+            continue
+
+        client_event_counts[client_ip] += 1
+
+        if isinstance(session_id, str) and session_id:
+            client_sessions[client_ip].add(session_id)
+
+    sessions_per_client = {
+        ip: len(session_ids)
+        for ip, session_ids in sorted(client_sessions.items())
+    }
+
+    events_per_client = dict(sorted(client_event_counts.items()))
+
+    most_active_clients = [
+        {
+            "client_ip": ip,
+            "total_events": count,
+            "total_sessions": len(client_sessions[ip]),
+        }
+        for ip, count in sorted(
+            client_event_counts.items(),
+            key=lambda item: (-item[1], item[0]),
+        )[:10]
+    ]
+
     return {
         "total_events": len(events),
         "connections_opened": opened,
@@ -85,4 +119,8 @@ def generate_report(events: list[dict]) -> dict:
         "events_by_type": dict(event_counts),
         "events_by_day": dict(sorted(events_by_day.items())),
         "sessions_by_day": dict(sorted(sessions_by_day.items())),
+        "unique_clients": len(client_event_counts),
+        "sessions_per_client": sessions_per_client,
+        "events_per_client": events_per_client,
+        "most_active_clients": most_active_clients,
     }
