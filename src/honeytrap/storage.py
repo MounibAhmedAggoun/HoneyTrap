@@ -1,3 +1,4 @@
+
 import json
 import threading
 from pathlib import Path
@@ -23,8 +24,22 @@ class EventStorage:
             if not self.file_path.exists():
                 return []
 
+            events = []
+
             with self.file_path.open("r", encoding="utf-8") as file:
-                return [json.loads(line) for line in file if line.strip()]
+                for line in file:
+                    if not line.strip():
+                        continue
+
+                    try:
+                        event = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+
+                    if isinstance(event, dict):
+                        events.append(event)
+
+            return events
 
     def generate_report(self) -> dict:
         events = self.load_all()
