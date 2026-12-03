@@ -4,6 +4,7 @@ from statistics import median
 
 
 def generate_report(events: list[dict]) -> dict:
+    events = [event for event in events if isinstance(event, dict)]
     event_counts = Counter(
         event["event_type"]
         for event in events
