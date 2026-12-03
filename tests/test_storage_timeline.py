@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from honeytrap.events import Event
 from honeytrap.storage import EventStorage
@@ -10,13 +10,13 @@ def test_storage_timeline_uses_persisted_events(tmp_path):
     later_event = Event(
         event_type="connection_closed",
         session_id="s1",
-        timestamp=datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 1, 1, 12, 0, tzinfo=UTC),
     )
 
     earlier_event = Event(
         event_type="connection_opened",
         session_id="s1",
-        timestamp=datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 1, 1, 10, 0, tzinfo=UTC),
     )
 
     storage.save(later_event)

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from honeytrap.events import Event
 from honeytrap.storage import EventStorage
@@ -10,13 +10,13 @@ def test_storage_analytics_uses_persisted_events(tmp_path):
     opened = Event(
         event_type="connection_opened",
         session_id="s1",
-        timestamp=datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 1, 1, 10, 0, tzinfo=UTC),
     )
 
     closed = Event(
         event_type="connection_closed",
         session_id="s1",
-        timestamp=datetime(2026, 1, 1, 10, 0, 12, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 1, 1, 10, 0, 12, tzinfo=UTC),
         details={"duration": 12.5},
     )
 
