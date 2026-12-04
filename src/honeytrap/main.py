@@ -2,7 +2,12 @@ import argparse
 
 from honeytrap.config import ServerConfig
 from honeytrap.logger import setup_logging
+from honeytrap.runner import ScenarioRunner
 from honeytrap.server import TCPServer
+from honeytrap.synthetic import (
+    generate_benign_scenario,
+    generate_suspicious_scenario,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -11,6 +16,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=2222)
     parser.add_argument("--max-connections", type=int, default=50)
     parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument(
+        "--run-scenarios",
+        action="store_true",
+        help="Run synthetic detection scenarios instead of starting the server",
+    )
+    parser.add_argument(
+        "--report",
+        default="reports/scenario-report.json",
+        help="Path where the scenario evaluation JSON report will be saved",
+    )
 
     return parser.parse_args()
 
@@ -19,6 +34,25 @@ def main() -> None:
     setup_logging()
 
     args = parse_args()
+
+    if args.run_scenarios:
+        scenarios = [
+            generate_benign_scenario(),
+            generate_suspicious_scenario(),
+        ]
+
+        report = ScenarioRunner().run(scenarios)
+        output_path = report.save_json(args.report)
+
+        print(f"Scenarios: {report.total_scenarios}")
+        print(f"Passed: {report.passed}")
+        print(f"Failed: {report.failed}")
+        print(f"Success rate: {report.success_rate:.1%}")
+        print(f"Precision: {report.precision:.1%}")
+        print(f"Recall: {report.recall:.1%}")
+        print(f"F1 score: {report.f1_score:.1%}")
+        print(f"Report saved to: {output_path}")
+        return
 
     config = ServerConfig(
         port=args.port,

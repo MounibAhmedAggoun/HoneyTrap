@@ -1,0 +1,44 @@
+{
+  "summary": {
+    "total_scenarios": 2,
+    "passed": 2,
+    "failed": 0,
+    "success_rate": 1.0
+  },
+  "metrics": {
+    "true_positives": 1,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0
+  },
+  "scenarios": [
+    {
+      "scenario_id": "benign-001",
+      "scenario_name": "Benign connection activity",
+      "passed": true,
+      "expected_rule_ids": [],
+      "actual_rule_ids": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "scenario_id": "suspicious-001",
+      "scenario_name": "Suspicious session activity",
+      "passed": true,
+      "expected_rule_ids": [
+        "HT-009"
+      ],
+      "actual_rule_ids": [
+        "HT-009"
+      ],
+      "true_positives": [
+        "HT-009"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    }
+  ]
+}
