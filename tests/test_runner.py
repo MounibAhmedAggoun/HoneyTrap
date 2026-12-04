@@ -53,3 +53,27 @@ def test_runner_rejects_non_list_input():
 def test_runner_rejects_invalid_scenario():
     with pytest.raises(TypeError, match="Every item must be a SyntheticScenario"):
         ScenarioRunner().run(["invalid"])
+
+def test_runner_aggregates_detection_metrics():
+    scenarios = [
+        generate_benign_scenario(),
+        generate_suspicious_scenario(),
+    ]
+
+    report = ScenarioRunner().run(scenarios)
+
+    assert report.true_positives == 1
+    assert report.false_positives == 0
+    assert report.false_negatives == 0
+    assert report.precision == 1.0
+    assert report.recall == 1.0
+
+
+def test_runner_metrics_handle_empty_results():
+    report = ScenarioRunner().run([])
+
+    assert report.true_positives == 0
+    assert report.false_positives == 0
+    assert report.false_negatives == 0
+    assert report.precision == 0.0
+    assert report.recall == 0.0

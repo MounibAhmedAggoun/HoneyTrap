@@ -35,6 +35,45 @@ class ScenarioRunReport:
 
         return self.passed / self.total_scenarios
 
+    @property
+    def true_positives(self) -> int:
+        return sum(
+            len(result.evaluation.true_positives)
+            for result in self.results
+        )
+
+    @property
+    def false_positives(self) -> int:
+        return sum(
+            len(result.evaluation.false_positives)
+            for result in self.results
+        )
+
+    @property
+    def false_negatives(self) -> int:
+        return sum(
+            len(result.evaluation.false_negatives)
+            for result in self.results
+        )
+
+    @property
+    def precision(self) -> float:
+        denominator = self.true_positives + self.false_positives
+
+        if denominator == 0:
+            return 0.0
+
+        return self.true_positives / denominator
+
+    @property
+    def recall(self) -> float:
+        denominator = self.true_positives + self.false_negatives
+
+        if denominator == 0:
+            return 0.0
+
+        return self.true_positives / denominator
+
 
 class ScenarioRunner:
     def __init__(self, replay_engine: ReplayEngine | None = None):
