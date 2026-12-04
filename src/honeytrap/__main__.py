@@ -15,9 +15,29 @@ from honeytrap.synthetic import (
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="HoneyTrap local honeypot")
 
-    parser.add_argument("--port", type=int, default=2222)
-    parser.add_argument("--max-connections", type=int, default=50)
-    parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Local address to bind the honeypot to",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=2222,
+        help="Local TCP port (default: 2222)",
+    )
+    parser.add_argument(
+        "--max-connections",
+        type=int,
+        default=50,
+        help="Maximum simultaneous client connections (default: 50)",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=30.0,
+        help="Client inactivity timeout in seconds (default: 30)",
+    )
     parser.add_argument(
         "--run-scenarios",
         action="store_true",
@@ -62,6 +82,7 @@ def main() -> None:
         return
 
     config = ServerConfig(
+        host=args.host,
         port=args.port,
         max_connections=args.max_connections,
         timeout=args.timeout,

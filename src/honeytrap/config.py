@@ -1,3 +1,5 @@
+import math
+
 from dataclasses import dataclass
 
 
@@ -9,14 +11,25 @@ class ServerConfig:
     timeout: float = 30.0
 
     def __post_init__(self) -> None:
+        if not isinstance(self.host, str):
+            raise ValueError("host must be a string.")
+
         if self.host != "127.0.0.1":
             raise ValueError("HoneyTrap v0.1 is restricted to localhost.")
 
-        if not 1 <= self.port <= 65535:
-            raise ValueError("Port must be between 1 and 65535.")
+        if type(self.port) is not int or not 1 <= self.port <= 65535:
+            raise ValueError("Port must be an integer between 1 and 65535.")
 
-        if self.max_connections < 1:
-            raise ValueError("max_connections must be at least 1.")
+        if (
+            type(self.max_connections) is not int
+            or self.max_connections < 1
+        ):
+            raise ValueError("max_connections must be a positive integer.")
 
-        if self.timeout <= 0:
-            raise ValueError("timeout must be greater than 0.")
+        if (
+            isinstance(self.timeout, bool)
+            or not isinstance(self.timeout, (int, float))
+            or not math.isfinite(self.timeout)
+            or self.timeout <= 0
+        ):
+            raise ValueError("timeout must be a positive finite number.")

@@ -45,3 +45,54 @@ def test_config_is_immutable():
 
     with pytest.raises(AttributeError):
         config.port = 8080
+
+def test_minimum_valid_port():
+    config = ServerConfig(port=1)
+
+    assert config.port == 1
+
+
+def test_maximum_valid_port():
+    config = ServerConfig(port=65535)
+
+    assert config.port == 65535
+
+
+@pytest.mark.parametrize("port", [0, -1, 65536])
+def test_out_of_range_ports_rejected(port):
+    with pytest.raises(ValueError):
+        ServerConfig(port=port)
+
+
+@pytest.mark.parametrize("connections", [0, -1])
+def test_invalid_connection_limits_rejected(connections):
+    with pytest.raises(ValueError):
+        ServerConfig(max_connections=connections)
+
+
+@pytest.mark.parametrize("timeout", [0, -1, -0.5])
+def test_non_positive_timeouts_rejected(timeout):
+    with pytest.raises(ValueError):
+        ServerConfig(timeout=timeout)
+
+@pytest.mark.parametrize("port", ["2222", 22.5, True, None])
+def test_invalid_port_types_rejected(port):
+    with pytest.raises(ValueError):
+        ServerConfig(port=port)
+
+
+@pytest.mark.parametrize("connections", ["10", 2.5, True, None])
+def test_invalid_connection_limit_types_rejected(connections):
+    with pytest.raises(ValueError):
+        ServerConfig(max_connections=connections)
+
+
+@pytest.mark.parametrize("timeout", ["30", None, True, float("inf"), float("nan")])
+def test_invalid_timeout_types_rejected(timeout):
+    with pytest.raises(ValueError):
+        ServerConfig(timeout=timeout)
+
+
+def test_non_string_host_rejected():
+    with pytest.raises(ValueError):
+        ServerConfig(host=None)
