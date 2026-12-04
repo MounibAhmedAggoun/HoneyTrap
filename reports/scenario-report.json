@@ -1,12 +1,12 @@
 {
   "summary": {
-    "total_scenarios": 3,
-    "passed": 3,
+    "total_scenarios": 4,
+    "passed": 4,
     "failed": 0,
     "success_rate": 1.0
   },
   "metrics": {
-    "true_positives": 2,
+    "true_positives": 4,
     "false_positives": 0,
     "false_negatives": 0,
     "precision": 1.0,
@@ -52,6 +52,25 @@
       ],
       "true_positives": [
         "HT-021"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "scenario_id": "session-event-volume-001",
+      "scenario_name": "Excessive session event volume",
+      "passed": true,
+      "expected_rule_ids": [
+        "HT-023",
+        "HT-040"
+      ],
+      "actual_rule_ids": [
+        "HT-023",
+        "HT-040"
+      ],
+      "true_positives": [
+        "HT-023",
+        "HT-040"
       ],
       "false_positives": [],
       "false_negatives": []

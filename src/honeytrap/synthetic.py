@@ -176,3 +176,37 @@ def generate_rapid_reconnect_scenario(
         events=events,
         expected_rule_ids=frozenset({"HT-021"}),
     )
+
+
+def generate_session_event_volume_scenario(
+    scenario_id: str = "session-event-volume-001",
+    seed: int = 42,
+) -> SyntheticScenario:
+    start_time = datetime(2026, 1, 1, tzinfo=UTC)
+    session_id = "volume-session-1"
+
+    events = []
+
+    for index in range(101):
+        timestamp = start_time + timedelta(milliseconds=index * 500)
+
+        events.append(
+            ScenarioEvent(
+                label=f"volume_event_{index + 1}",
+                data={
+                    "event_id": f"volume-event-{index + 1}",
+                    "event_type": "activity",
+                    "session_id": session_id,
+                    "timestamp": timestamp.isoformat(),
+                    "details": {"sequence": index + 1},
+                },
+            )
+        )
+
+    return SyntheticScenario(
+        scenario_id=scenario_id,
+        name="Excessive session event volume",
+        seed=seed,
+        events=tuple(events),
+        expected_rule_ids=frozenset({"HT-023", "HT-040"}),
+    )

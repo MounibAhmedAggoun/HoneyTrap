@@ -2,8 +2,29 @@ from honeytrap.replay import ReplayEngine
 from honeytrap.synthetic import (
     generate_benign_scenario,
     generate_rapid_reconnect_scenario,
+    generate_session_event_volume_scenario,
 )
 
+def test_session_event_volume_scenario_has_expected_detections():
+    scenario = generate_session_event_volume_scenario()
+
+    assert scenario.expected_rule_ids == frozenset({"HT-023", "HT-040"})
+
+
+def test_session_event_volume_scenario_triggers_only_expected_rules():
+    scenario = generate_session_event_volume_scenario()
+    findings = ReplayEngine().run(scenario.get_replay_events())
+
+    actual_rule_ids = frozenset(f.rule_id for f in findings)
+
+    assert actual_rule_ids == scenario.expected_rule_ids
+
+
+def test_session_event_volume_scenario_is_deterministic():
+    first = generate_session_event_volume_scenario(seed=42)
+    second = generate_session_event_volume_scenario(seed=42)
+
+    assert first.get_replay_events() == second.get_replay_events()
 
 def test_benign_scenario_has_no_expected_detections():
     scenario = generate_benign_scenario()

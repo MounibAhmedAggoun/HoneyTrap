@@ -7,6 +7,7 @@ from honeytrap.server import TCPServer
 from honeytrap.synthetic import (
     generate_benign_scenario,
     generate_rapid_reconnect_scenario,
+    generate_session_event_volume_scenario,
     generate_suspicious_scenario,
 )
 
