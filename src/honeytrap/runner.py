@@ -74,6 +74,14 @@ class ScenarioRunReport:
 
         return self.true_positives / denominator
 
+    @property
+    def f1_score(self) -> float:
+        denominator = self.precision + self.recall
+
+        if denominator == 0:
+            return 0.0
+
+        return 2 * (self.precision * self.recall) / denominator
 
 class ScenarioRunner:
     def __init__(self, replay_engine: ReplayEngine | None = None):

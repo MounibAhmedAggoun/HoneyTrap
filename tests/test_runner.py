@@ -67,6 +67,7 @@ def test_runner_aggregates_detection_metrics():
     assert report.false_negatives == 0
     assert report.precision == 1.0
     assert report.recall == 1.0
+    assert report.f1_score == 1.0
 
 
 def test_runner_metrics_handle_empty_results():
@@ -77,3 +78,4 @@ def test_runner_metrics_handle_empty_results():
     assert report.false_negatives == 0
     assert report.precision == 0.0
     assert report.recall == 0.0
+    assert report.f1_score == 0.0
