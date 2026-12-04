@@ -24,7 +24,17 @@ class ClientConnectionBurstRule(Rule):
             if event.get("event_type") != EventType.CONNECTION_OPENED:
                 continue
 
+            details = event.get("details", {})
+            if not isinstance(details, dict):
+                continue
+
             client_ip = event.get("client_ip")
+
+            if not isinstance(client_ip, str) or not client_ip.strip():
+                details = event.get("details", {})
+                if isinstance(details, dict):
+                    client_ip = details.get("client_ip")
+
             timestamp = event.get("timestamp")
 
             if not isinstance(client_ip, str) or not client_ip.strip():
