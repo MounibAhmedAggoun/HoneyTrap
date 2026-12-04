@@ -1,4 +1,5 @@
 {
+  "data_source": "synthetic",
   "summary": {
     "total_scenarios": 4,
     "passed": 4,

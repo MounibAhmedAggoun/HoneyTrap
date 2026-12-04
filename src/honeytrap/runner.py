@@ -88,6 +88,7 @@ class ScenarioRunReport:
 
     def to_dict(self) -> dict:
         return {
+            "data_source": "synthetic",
             "summary": {
                 "total_scenarios": self.total_scenarios,
                 "passed": self.passed,

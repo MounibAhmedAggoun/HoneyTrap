@@ -92,6 +92,7 @@ def test_report_exports_valid_json():
     exported = report.to_json()
     data = json.loads(exported)
 
+    assert data["data_source"] == "synthetic"
     assert data["summary"]["total_scenarios"] == 2
     assert data["summary"]["passed"] == 2
     assert data["metrics"]["true_positives"] == 1
