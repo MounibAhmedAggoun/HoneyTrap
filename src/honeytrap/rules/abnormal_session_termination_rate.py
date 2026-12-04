@@ -34,7 +34,9 @@ class AbnormalSessionTerminationRateRule(Rule):
                 sessions[session_id]["opened"] = True
 
             elif event_type == EventType.CONNECTION_CLOSED:
-                sessions[session_id]["terminated"] = True
+                details = event.get("details", {})
+                if details.get("termination_reason") != "normal":
+                    sessions[session_id]["terminated"] = True
 
         total_sessions = len(sessions)
 

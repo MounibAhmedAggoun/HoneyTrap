@@ -1,0 +1,69 @@
+import random
+from datetime import UTC, datetime, timedelta
+
+from honeytrap.scenario import ScenarioEvent, SyntheticScenario
+
+
+def generate_benign_scenario(
+    scenario_id: str = "benign-001",
+    seed: int = 42,
+    session_count: int = 10,
+) -> SyntheticScenario:
+    if session_count < 1:
+        raise ValueError("session_count must be at least 1")
+
+    rng = random.Random(seed)
+    start_time = datetime(2026, 1, 1, tzinfo=UTC)
+    events = []
+
+    for index in range(session_count):
+        session_id = f"benign-session-{index + 1}"
+        client_ip = f"192.0.2.{rng.randint(1, 254)}"
+        client_port = rng.randint(1024, 65535)
+        opened_at = start_time + timedelta(minutes=index * 5)
+        duration = rng.randint(10, 250)
+        closed_at = opened_at + timedelta(seconds=duration)
+
+        metadata = {
+            "client_ip": client_ip,
+            "client_port": client_port,
+        }
+
+        events.append(
+            ScenarioEvent(
+                label=f"session_{index + 1}_opened",
+                data={
+                    "event_id": f"synthetic-{index + 1}-opened",
+                    "event_type": "connection_opened",
+                    "session_id": session_id,
+                    "timestamp": opened_at.isoformat(),
+                    **metadata,
+                    "details": {},
+                },
+            )
+        )
+
+        events.append(
+                ScenarioEvent(
+                    label=f"session_{index + 1}_closed",
+                    data={
+                        "event_id": f"synthetic-{index + 1}-closed",
+                        "event_type": "connection_closed",
+                        "session_id": session_id,
+                        "timestamp": closed_at.isoformat(),
+                        **metadata,
+                        "details": {
+                        "duration": duration,
+                        "termination_reason": "normal",
+},
+                    },
+                )
+            )
+
+    return SyntheticScenario(
+        scenario_id=scenario_id,
+        name="Benign connection activity",
+        seed=seed,
+        events=tuple(events),
+        expected_rule_ids=frozenset(),
+    )
