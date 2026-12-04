@@ -109,3 +109,70 @@ def generate_suspicious_scenario(
         events=events,
         expected_rule_ids=frozenset({"HT-009"}),
     )
+
+def generate_rapid_reconnect_scenario(
+    scenario_id: str = "rapid-reconnect-001",
+    seed: int = 42,
+) -> SyntheticScenario:
+    timestamp = datetime(2026, 1, 1, tzinfo=UTC)
+    client_ip = "192.0.2.20"
+    client_port = 45000
+
+    events = (
+        ScenarioEvent(
+            label="first_session_opened",
+            data={
+                "event_id": "reconnect-1-opened",
+                "event_type": "connection_opened",
+                "session_id": "reconnect-session-1",
+                "timestamp": timestamp.isoformat(),
+                "client_ip": client_ip,
+                "client_port": client_port,
+                "details": {},
+            },
+        ),
+        ScenarioEvent(
+            label="first_session_closed",
+            data={
+                "event_id": "reconnect-1-closed",
+                "event_type": "connection_closed",
+                "session_id": "reconnect-session-1",
+                "timestamp": (timestamp + timedelta(seconds=10)).isoformat(),
+                "client_ip": client_ip,
+                "client_port": client_port,
+                "details": {"duration": 10, "termination_reason": "normal"},
+            },
+        ),
+        ScenarioEvent(
+            label="second_session_opened",
+            data={
+                "event_id": "reconnect-2-opened",
+                "event_type": "connection_opened",
+                "session_id": "reconnect-session-2",
+                "timestamp": (timestamp + timedelta(seconds=12)).isoformat(),
+                "client_ip": client_ip,
+                "client_port": client_port + 1,
+                "details": {},
+            },
+        ),
+        ScenarioEvent(
+            label="second_session_closed",
+            data={
+                "event_id": "reconnect-2-closed",
+                "event_type": "connection_closed",
+                "session_id": "reconnect-session-2",
+                "timestamp": (timestamp + timedelta(seconds=22)).isoformat(),
+                "client_ip": client_ip,
+                "client_port": client_port + 1,
+                "details": {"duration": 10, "termination_reason": "normal"},
+            },
+        ),
+    )
+
+    return SyntheticScenario(
+        scenario_id=scenario_id,
+        name="Rapid client reconnection",
+        seed=seed,
+        events=events,
+        expected_rule_ids=frozenset({"HT-021"}),
+    )

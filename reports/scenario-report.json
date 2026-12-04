@@ -1,12 +1,12 @@
 {
   "summary": {
-    "total_scenarios": 2,
-    "passed": 2,
+    "total_scenarios": 3,
+    "passed": 3,
     "failed": 0,
     "success_rate": 1.0
   },
   "metrics": {
-    "true_positives": 1,
+    "true_positives": 2,
     "false_positives": 0,
     "false_negatives": 0,
     "precision": 1.0,
@@ -36,6 +36,22 @@
       ],
       "true_positives": [
         "HT-009"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "scenario_id": "rapid-reconnect-001",
+      "scenario_name": "Rapid client reconnection",
+      "passed": true,
+      "expected_rule_ids": [
+        "HT-021"
+      ],
+      "actual_rule_ids": [
+        "HT-021"
+      ],
+      "true_positives": [
+        "HT-021"
       ],
       "false_positives": [],
       "false_negatives": []

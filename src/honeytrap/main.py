@@ -6,6 +6,7 @@ from honeytrap.runner import ScenarioRunner
 from honeytrap.server import TCPServer
 from honeytrap.synthetic import (
     generate_benign_scenario,
+    generate_rapid_reconnect_scenario,
     generate_suspicious_scenario,
 )
 
@@ -39,6 +40,7 @@ def main() -> None:
         scenarios = [
             generate_benign_scenario(),
             generate_suspicious_scenario(),
+            generate_rapid_reconnect_scenario(),
         ]
 
         report = ScenarioRunner().run(scenarios)
