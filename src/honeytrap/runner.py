@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from honeytrap.evaluation import ScenarioEvaluation, evaluate_scenario
 from honeytrap.replay import ReplayEngine
 from honeytrap.scenario import SyntheticScenario
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,22 @@ class ScenarioRunReport:
 
     def to_json(self, indent: int = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent)
+
+    def save_json(self, path: str | Path, indent: int = 2) -> Path:
+        output_path = Path(path)
+
+        if output_path.exists() and output_path.is_dir():
+            raise IsADirectoryError(
+                f"Report output path is a directory: {output_path}"
+            )
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            self.to_json(indent=indent) + "\n",
+            encoding="utf-8",
+        )
+
+        return output_path
 
 class ScenarioRunner:
     def __init__(self, replay_engine: ReplayEngine | None = None):

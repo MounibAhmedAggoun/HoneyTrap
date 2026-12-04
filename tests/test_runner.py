@@ -6,6 +6,7 @@ from honeytrap.synthetic import (
     generate_benign_scenario,
     generate_suspicious_scenario,
 )
+from pathlib import Path
 
 
 def test_runner_executes_multiple_scenarios():
@@ -119,3 +120,48 @@ def test_empty_report_exports_valid_json():
 
     assert data["summary"]["total_scenarios"] == 0
     assert data["scenarios"] == []
+
+def test_report_saves_json_file(tmp_path):
+    report = ScenarioRunner().run([
+        generate_benign_scenario(),
+        generate_suspicious_scenario(),
+    ])
+
+    output_path = tmp_path / "reports" / "evaluation.json"
+    returned_path = report.save_json(output_path)
+
+    assert returned_path == output_path
+    assert output_path.is_file()
+
+    data = json.loads(output_path.read_text(encoding="utf-8"))
+
+    assert data["summary"]["total_scenarios"] == 2
+    assert data["summary"]["passed"] == 2
+
+
+def test_report_save_creates_parent_directories(tmp_path):
+    report = ScenarioRunner().run([])
+    output_path = tmp_path / "nested" / "reports" / "result.json"
+
+    report.save_json(output_path)
+
+    assert output_path.is_file()
+
+
+def test_report_save_rejects_directory_as_output(tmp_path):
+    report = ScenarioRunner().run([])
+
+    with pytest.raises(IsADirectoryError):
+        report.save_json(tmp_path)
+
+
+def test_report_save_overwrites_existing_file(tmp_path):
+    report = ScenarioRunner().run([])
+    output_path = tmp_path / "result.json"
+    output_path.write_text("old content", encoding="utf-8")
+
+    report.save_json(output_path)
+
+    data = json.loads(output_path.read_text(encoding="utf-8"))
+
+    assert data["summary"]["total_scenarios"] == 0
