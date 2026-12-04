@@ -1,3 +1,5 @@
+import json
+
 from dataclasses import dataclass
 
 from honeytrap.evaluation import ScenarioEvaluation, evaluate_scenario
@@ -82,6 +84,50 @@ class ScenarioRunReport:
             return 0.0
 
         return 2 * (self.precision * self.recall) / denominator
+
+    def to_dict(self) -> dict:
+        return {
+            "summary": {
+                "total_scenarios": self.total_scenarios,
+                "passed": self.passed,
+                "failed": self.failed,
+                "success_rate": self.success_rate,
+            },
+            "metrics": {
+                "true_positives": self.true_positives,
+                "false_positives": self.false_positives,
+                "false_negatives": self.false_negatives,
+                "precision": self.precision,
+                "recall": self.recall,
+                "f1_score": self.f1_score,
+            },
+            "scenarios": [
+                {
+                    "scenario_id": result.scenario_id,
+                    "scenario_name": result.scenario_name,
+                    "passed": result.evaluation.passed,
+                    "expected_rule_ids": sorted(
+                        result.evaluation.expected_rule_ids
+                    ),
+                    "actual_rule_ids": sorted(
+                        result.evaluation.actual_rule_ids
+                    ),
+                    "true_positives": sorted(
+                        result.evaluation.true_positives
+                    ),
+                    "false_positives": sorted(
+                        result.evaluation.false_positives
+                    ),
+                    "false_negatives": sorted(
+                        result.evaluation.false_negatives
+                    ),
+                }
+                for result in self.results
+            ],
+        }
+
+    def to_json(self, indent: int = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
 
 class ScenarioRunner:
     def __init__(self, replay_engine: ReplayEngine | None = None):

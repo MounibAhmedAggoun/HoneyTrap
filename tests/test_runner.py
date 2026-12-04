@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from honeytrap.runner import ScenarioRunner
@@ -79,3 +80,42 @@ def test_runner_metrics_handle_empty_results():
     assert report.precision == 0.0
     assert report.recall == 0.0
     assert report.f1_score == 0.0
+
+def test_report_exports_valid_json():
+    scenarios = [
+        generate_benign_scenario(),
+        generate_suspicious_scenario(),
+    ]
+
+    report = ScenarioRunner().run(scenarios)
+    exported = report.to_json()
+    data = json.loads(exported)
+
+    assert data["summary"]["total_scenarios"] == 2
+    assert data["summary"]["passed"] == 2
+    assert data["metrics"]["true_positives"] == 1
+    assert data["metrics"]["precision"] == 1.0
+    assert data["metrics"]["recall"] == 1.0
+    assert data["metrics"]["f1_score"] == 1.0
+    assert len(data["scenarios"]) == 2
+
+
+def test_report_json_contains_scenario_detection_details():
+    report = ScenarioRunner().run([generate_suspicious_scenario()])
+
+    data = json.loads(report.to_json())
+    scenario = data["scenarios"][0]
+
+    assert scenario["scenario_id"] == "suspicious-001"
+    assert scenario["passed"] is True
+    assert scenario["expected_rule_ids"] == ["HT-009"]
+    assert scenario["actual_rule_ids"] == ["HT-009"]
+
+
+def test_empty_report_exports_valid_json():
+    report = ScenarioRunner().run([])
+
+    data = json.loads(report.to_json())
+
+    assert data["summary"]["total_scenarios"] == 0
+    assert data["scenarios"] == []
