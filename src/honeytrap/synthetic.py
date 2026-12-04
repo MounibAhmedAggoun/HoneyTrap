@@ -67,3 +67,45 @@ def generate_benign_scenario(
         events=tuple(events),
         expected_rule_ids=frozenset(),
     )
+
+def generate_suspicious_scenario(
+    scenario_id: str = "suspicious-001",
+    seed: int = 42,
+) -> SyntheticScenario:
+    timestamp = datetime(2026, 1, 1, tzinfo=UTC)
+    session_id = "suspicious-session-1"
+
+    events = (
+        ScenarioEvent(
+            label="suspicious_session_opened",
+            data={
+                "event_id": "suspicious-1-opened",
+                "event_type": "connection_opened",
+                "session_id": session_id,
+                "timestamp": timestamp.isoformat(),
+                "client_ip": "192.0.2.10",
+                "client_port": 45000,
+                "details": {},
+            },
+        ),
+        ScenarioEvent(
+            label="suspicious_session_closed",
+            data={
+                "event_id": "suspicious-1-closed",
+                "event_type": "connection_closed",
+                "session_id": session_id,
+                "timestamp": (timestamp + timedelta(seconds=10)).isoformat(),
+                "client_ip": "192.0.2.10",
+                "client_port": 45000,
+                "details": {"duration": -10},
+            },
+        ),
+    )
+
+    return SyntheticScenario(
+        scenario_id=scenario_id,
+        name="Suspicious session activity",
+        seed=seed,
+        events=events,
+        expected_rule_ids=frozenset({"HT-009"}),
+    )

@@ -38,3 +38,21 @@ def test_benign_scenario_produces_no_findings():
     findings = engine.run(scenario.get_replay_events())
 
     assert findings == []
+
+def test_suspicious_scenario_has_expected_detection():
+    from honeytrap.synthetic import generate_suspicious_scenario
+
+    scenario = generate_suspicious_scenario()
+
+    assert scenario.expected_rule_ids == frozenset({"HT-009"})
+
+
+def test_suspicious_scenario_triggers_expected_rule():
+    from honeytrap.synthetic import generate_suspicious_scenario
+
+    scenario = generate_suspicious_scenario()
+    findings = ReplayEngine().run(scenario.get_replay_events())
+
+    actual_rule_ids = frozenset(f.rule_id for f in findings)
+
+    assert "HT-009" in actual_rule_ids
