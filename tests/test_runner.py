@@ -1,4 +1,5 @@
 import json
+
 import pytest
 
 from honeytrap.runner import ScenarioRunner
@@ -6,7 +7,6 @@ from honeytrap.synthetic import (
     generate_benign_scenario,
     generate_suspicious_scenario,
 )
-from pathlib import Path
 
 
 def test_runner_executes_multiple_scenarios():

@@ -1,5 +1,6 @@
 import pytest
 
+from honeytrap.registry import RuleRegistry
 from honeytrap.replay import ReplayEngine
 
 
@@ -28,7 +29,6 @@ def test_replay_engine_rejects_non_dictionary_events():
     with pytest.raises(TypeError):
         engine.run([{"event_type": "connection_opened"}, "invalid"])
 
-from honeytrap.registry import RuleRegistry
 
 
 def test_replay_engine_uses_supplied_registry():

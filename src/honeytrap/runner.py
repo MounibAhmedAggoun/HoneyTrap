@@ -1,11 +1,10 @@
 import json
-
 from dataclasses import dataclass
+from pathlib import Path
 
 from honeytrap.evaluation import ScenarioEvaluation, evaluate_scenario
 from honeytrap.replay import ReplayEngine
 from honeytrap.scenario import SyntheticScenario
-from pathlib import Path
 
 
 @dataclass(frozen=True)

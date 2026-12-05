@@ -2,12 +2,15 @@ import importlib
 import inspect
 import pkgutil
 
-from honeytrap.rule import Rule
 from honeytrap.registry import RuleRegistry
+from honeytrap.rule import Rule
 
 
 def load_rules(registry: RuleRegistry) -> None:
-    for module_info in sorted(pkgutil.iter_modules(__path__), key=lambda item: item.name):
+    for module_info in sorted(
+        pkgutil.iter_modules(__path__),
+        key=lambda item: item.name,
+    ):
         module = importlib.import_module(f"{__name__}.{module_info.name}")
 
         for _, rule_class in inspect.getmembers(module, inspect.isclass):

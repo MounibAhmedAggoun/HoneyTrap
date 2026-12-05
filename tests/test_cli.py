@@ -1,6 +1,8 @@
-from honeytrap.__main__ import main, parse_args
-import pytest
 import json
+
+import pytest
+
+from honeytrap.__main__ import main, parse_args
 
 
 def test_invalid_port_argument_rejected(monkeypatch):
@@ -311,3 +313,31 @@ def test_events_command_rejects_invalid_limit(monkeypatch):
         main()
 
     assert exc.value.code == 2
+
+def test_events_command_filters_by_event_type(
+    monkeypatch, tmp_path, capsys
+):
+    import json
+
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+    storage.save(Event("connection_closed", "session-1"))
+    storage.save(Event("connection_opened", "session-2"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--event-type", "connection_opened"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert len(output) == 2
+    assert all(
+        event["event_type"] == "connection_opened"
+        for event in output
+    )

@@ -5,13 +5,13 @@ import logging
 from honeytrap.config import ServerConfig
 from honeytrap.runner import ScenarioRunner
 from honeytrap.server import TCPServer
+from honeytrap.storage import EventStorage
 from honeytrap.synthetic import (
     generate_benign_scenario,
     generate_rapid_reconnect_scenario,
     generate_session_event_volume_scenario,
     generate_suspicious_scenario,
 )
-from honeytrap.storage import EventStorage
 
 
 def parse_args() -> argparse.Namespace:
@@ -76,6 +76,10 @@ def parse_args() -> argparse.Namespace:
         default=20,
         help="Maximum number of events to display (default: 20)",
     )
+    parser.add_argument(
+        "--event-type",
+        help="Filter events by event type",
+    )
 
     return parser.parse_args()
 
@@ -132,6 +136,14 @@ def main() -> None:
             raise SystemExit(2)
 
         events = EventStorage().load_all()
+
+        if args.event_type:
+            events = [
+                event
+                for event in events
+                if event.get("event_type") == args.event_type
+            ]
+
         selected_events = events[-args.limit:]
 
         if not selected_events:

@@ -5,6 +5,7 @@ from honeytrap.synthetic import (
     generate_session_event_volume_scenario,
 )
 
+
 def test_session_event_volume_scenario_has_expected_detections():
     scenario = generate_session_event_volume_scenario()
 
