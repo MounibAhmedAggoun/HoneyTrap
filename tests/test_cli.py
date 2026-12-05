@@ -341,3 +341,39 @@ def test_events_command_filters_by_event_type(
         event["event_type"] == "connection_opened"
         for event in output
     )
+
+def test_stats_command_displays_historical_statistics(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(
+        Event(
+            "connection_opened",
+            "session-1",
+            details={"client_ip": "127.0.0.1"},
+        )
+    )
+    storage.save(
+        Event(
+            "connection_closed",
+            "session-1",
+            details={"duration": 5.0},
+        )
+    )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["honeytrap", "--stats"])
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "Total events: 2" in output
+    assert "Connections opened: 1" in output
+    assert "Connections closed: 1" in output
+    assert "Unique sessions: 1" in output
+    assert "Unique clients: 1" in output
+    assert "Average connection duration: 5.0s" in output

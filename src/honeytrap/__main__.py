@@ -71,6 +71,11 @@ def parse_args() -> argparse.Namespace:
         help="Display recorded events",
     )
     parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="Display historical event and connection statistics",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=20,
@@ -129,6 +134,17 @@ def main() -> None:
     )
 
     args = parse_args()
+
+    if args.stats:
+        report = EventStorage().generate_report()
+
+        print(f"Total events: {report['total_events']}")
+        print(f"Connections opened: {report['connections_opened']}")
+        print(f"Connections closed: {report['connections_closed']}")
+        print(f"Unique sessions: {report['unique_sessions']}")
+        print(f"Unique clients: {report['unique_clients']}")
+        print(f"Average connection duration: {report['average_duration']}s")
+        return
 
     if args.events:
         if args.limit < 1:

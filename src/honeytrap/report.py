@@ -74,7 +74,12 @@ def generate_report(events: list[dict]) -> dict:
     client_event_counts = Counter()
 
     for event in events:
+        details = event.get("details")
         client_ip = event.get("client_ip")
+
+        if not isinstance(client_ip, str) and isinstance(details, dict):
+            client_ip = details.get("client_ip")
+
         session_id = event.get("session_id")
 
         if not isinstance(client_ip, str) or not client_ip:
