@@ -28,3 +28,7 @@ htmlcov/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Generated reports
+reports/*
+!reports/.gitkeep
