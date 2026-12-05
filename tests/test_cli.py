@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 
 import pytest
 
@@ -418,3 +419,62 @@ def test_sessions_command_handles_empty_storage(
     main()
 
     assert capsys.readouterr().out.strip() == "No sessions recorded."
+
+def test_timeline_command_displays_chronological_events(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+
+    storage.save(
+        Event(
+            "connection_closed",
+            "session-1",
+            timestamp=datetime(2026, 1, 2, 10, 0, tzinfo=UTC),
+        )
+    )
+    storage.save(
+        Event(
+            "connection_opened",
+            "session-1",
+            details={"client_ip": "127.0.0.1"},
+            timestamp=datetime(2026, 1, 2, 9, 0, tzinfo=UTC),
+        )
+    )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["honeytrap", "--timeline"])
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert len(output) == 2
+    assert output[0]["event_type"] == "connection_opened"
+    assert output[1]["event_type"] == "connection_closed"
+    assert output[0]["client_ip"] == "127.0.0.1"
+
+def test_timeline_command_filters_by_event_type(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+    storage.save(Event("connection_closed", "session-1"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--timeline", "--event-type", "connection_opened"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert len(output) == 1
+    assert output[0]["event_type"] == "connection_opened"

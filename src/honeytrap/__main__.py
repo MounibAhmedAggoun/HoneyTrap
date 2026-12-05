@@ -81,6 +81,11 @@ def parse_args() -> argparse.Namespace:
         help="Display recorded connection sessions",
     )
     parser.add_argument(
+        "--timeline",
+        action="store_true",
+        help="Display the chronological event timeline",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=20,
@@ -139,6 +144,30 @@ def main() -> None:
     )
 
     args = parse_args()
+
+    if args.timeline:
+        if args.limit < 1:
+            print("Error: --limit must be a positive integer.")
+            raise SystemExit(2)
+
+        timeline = EventStorage().generate_timeline()
+
+        if args.event_type:
+            timeline = [
+                event
+                for event in timeline
+                if event.get("event_type") == args.event_type
+            ]
+
+        selected_events = timeline[-args.limit:]
+
+        if not selected_events:
+            print("No timeline events recorded.")
+            return
+
+        print(json.dumps(selected_events, indent=2))
+        return
+
     if args.sessions:
         sessions = EventStorage().generate_sessions()
 

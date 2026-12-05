@@ -152,16 +152,26 @@ def generate_event_timeline(events: list[dict]) -> list[dict]:
         except (ValueError, OverflowError, OSError):
             return (1, datetime.max)
 
-    timeline = [
-        {
-            "timestamp": event.get("timestamp"),
-            "event_type": event.get("event_type"),
-            "session_id": event.get("session_id"),
-            "client_ip": event.get("client_ip"),
-        }
-        for event in events
-        if isinstance(event, dict)
-    ]
+    timeline = []
+
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+
+        details = event.get("details")
+        client_ip = event.get("client_ip")
+
+        if not isinstance(client_ip, str) and isinstance(details, dict):
+            client_ip = details.get("client_ip")
+
+        timeline.append(
+            {
+                "timestamp": event.get("timestamp"),
+                "event_type": event.get("event_type"),
+                "session_id": event.get("session_id"),
+                "client_ip": client_ip,
+            }
+        )
 
     return sorted(timeline, key=sort_key)
 
