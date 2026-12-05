@@ -1,6 +1,6 @@
 import argparse
-import logging
 import json
+import logging
 
 from honeytrap.config import ServerConfig
 from honeytrap.runner import ScenarioRunner
@@ -11,6 +11,7 @@ from honeytrap.synthetic import (
     generate_session_event_volume_scenario,
     generate_suspicious_scenario,
 )
+from honeytrap.storage import EventStorage
 
 
 def parse_args() -> argparse.Namespace:
@@ -64,6 +65,17 @@ def parse_args() -> argparse.Namespace:
         "--config",
         help="Path to a JSON configuration file",
     )
+    parser.add_argument(
+        "--events",
+        action="store_true",
+        help="Display recorded events",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="Maximum number of events to display (default: 20)",
+    )
 
     return parser.parse_args()
 
@@ -113,6 +125,22 @@ def main() -> None:
     )
 
     args = parse_args()
+
+    if args.events:
+        if args.limit < 1:
+            print("Error: --limit must be a positive integer.")
+            raise SystemExit(2)
+
+        events = EventStorage().load_all()
+        selected_events = events[-args.limit:]
+
+        if not selected_events:
+            print("No events recorded.")
+            return
+
+        print(json.dumps(selected_events, indent=2))
+        return
+
     if args.config_check:
         try:
             config = load_config(args)

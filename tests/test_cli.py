@@ -253,3 +253,61 @@ def test_config_file_rejects_unknown_keys(monkeypatch, tmp_path):
         main()
 
     assert exc.value.code == 2
+
+def test_events_command_displays_recorded_events(
+    monkeypatch, tmp_path, capsys
+):
+    import json
+
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert len(output) == 1
+    assert output[0]["session_id"] == "session-1"
+
+
+def test_events_command_respects_limit(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+    storage.save(Event("connection_opened", "session-2"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--limit", "1"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert len(output) == 1
+    assert output[0]["session_id"] == "session-2"
+
+
+def test_events_command_rejects_invalid_limit(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--limit", "0"],
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        main()
+
+    assert exc.value.code == 2
