@@ -16,6 +16,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="HoneyTrap local honeypot")
 
     parser.add_argument(
+        "--version",
+        action="version",
+        version="HoneyTrap 0.1.0",
+    )
+
+    parser.add_argument(
         "--host",
         default="127.0.0.1",
         help="Local address to bind the honeypot to",
@@ -48,9 +54,21 @@ def parse_args() -> argparse.Namespace:
         default="reports/scenario-report.json",
         help="Path where the scenario evaluation JSON report will be saved",
     )
+    parser.add_argument(
+        "--config-check",
+        action="store_true",
+        help="Validate configuration and exit without starting the server",
+    )
 
     return parser.parse_args()
 
+def load_config(args: argparse.Namespace) -> ServerConfig:
+    return ServerConfig(
+        host=args.host,
+        port=args.port,
+        max_connections=args.max_connections,
+        timeout=args.timeout,
+    )
 
 def main() -> None:
     logging.basicConfig(
@@ -59,6 +77,19 @@ def main() -> None:
     )
 
     args = parse_args()
+    if args.config_check:
+        try:
+            config = load_config(args)
+        except ValueError as error:
+            print(f"Configuration error: {error}")
+            raise SystemExit(2) from error
+
+        print("Configuration is valid.")
+        print(f"Host: {config.host}")
+        print(f"Port: {config.port}")
+        print(f"Max connections: {config.max_connections}")
+        print(f"Timeout: {config.timeout}s")
+        return
 
     if args.run_scenarios:
         scenarios = [
@@ -81,12 +112,11 @@ def main() -> None:
         print(f"Report saved to: {output_path}")
         return
 
-    config = ServerConfig(
-        host=args.host,
-        port=args.port,
-        max_connections=args.max_connections,
-        timeout=args.timeout,
-    )
+    try:
+        config = load_config(args)
+    except ValueError as error:
+        print(f"Configuration error: {error}")
+        raise SystemExit(2) from error
 
     server = TCPServer(config=config)
 

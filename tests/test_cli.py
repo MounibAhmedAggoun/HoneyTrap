@@ -114,8 +114,10 @@ def test_invalid_server_configuration_exits_before_start(
         ["honeytrap", argument, value],
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(SystemExit) as exc:
         main()
+
+    assert exc.value.code == 2
 
 def test_non_localhost_host_rejected(monkeypatch):
     monkeypatch.setattr(
@@ -123,5 +125,64 @@ def test_non_localhost_host_rejected(monkeypatch):
         ["honeytrap", "--host", "0.0.0.0"],
     )
 
-    with pytest.raises(ValueError, match="restricted to localhost"):
+    with pytest.raises(SystemExit) as exc:
         main()
+
+    assert exc.value.code == 2
+
+def test_version_argument(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["honeytrap", "--version"])
+
+    with pytest.raises(SystemExit) as exc_info:
+        parse_args()
+
+    assert exc_info.value.code == 0
+    assert capsys.readouterr().out.strip() == "HoneyTrap 0.1.0"
+
+def test_config_check_succeeds(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config-check"],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Configuration is valid." in output
+    assert "Host: 127.0.0.1" in output
+    assert "Port: 2222" in output
+
+
+def test_config_check_with_custom_values(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "honeytrap",
+            "--config-check",
+            "--port",
+            "3333",
+            "--max-connections",
+            "20",
+            "--timeout",
+            "10",
+        ],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Port: 3333" in output
+    assert "Max connections: 20" in output
+    assert "Timeout: 10.0s" in output
+
+
+def test_config_check_rejects_invalid_configuration(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config-check", "--port", "70000"],
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        main()
+
+    assert exc.value.code == 2
