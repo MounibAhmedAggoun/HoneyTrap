@@ -1,0 +1,6 @@
+{
+  "host": "127.0.0.1",
+  "port": 2222,
+  "max_connections": 50,
+  "timeout": 30.0
+}
