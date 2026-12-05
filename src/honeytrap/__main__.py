@@ -1,5 +1,6 @@
 import argparse
 import logging
+import json
 
 from honeytrap.config import ServerConfig
 from honeytrap.runner import ScenarioRunner
@@ -23,25 +24,25 @@ def parse_args() -> argparse.Namespace:
 
     parser.add_argument(
         "--host",
-        default="127.0.0.1",
+        default=None,
         help="Local address to bind the honeypot to",
     )
     parser.add_argument(
         "--port",
         type=int,
-        default=2222,
+        default=None,
         help="Local TCP port (default: 2222)",
     )
     parser.add_argument(
         "--max-connections",
         type=int,
-        default=50,
+        default=None,
         help="Maximum simultaneous client connections (default: 50)",
     )
     parser.add_argument(
         "--timeout",
         type=float,
-        default=30.0,
+        default=None,
         help="Client inactivity timeout in seconds (default: 30)",
     )
     parser.add_argument(
@@ -59,16 +60,51 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Validate configuration and exit without starting the server",
     )
+    parser.add_argument(
+        "--config",
+        help="Path to a JSON configuration file",
+    )
 
     return parser.parse_args()
 
 def load_config(args: argparse.Namespace) -> ServerConfig:
-    return ServerConfig(
-        host=args.host,
-        port=args.port,
-        max_connections=args.max_connections,
-        timeout=args.timeout,
-    )
+    values = {
+        "host": "127.0.0.1",
+        "port": 2222,
+        "max_connections": 50,
+        "timeout": 30.0,
+    }
+
+    if args.config:
+        try:
+            with open(args.config, encoding="utf-8") as config_file:
+                file_values = json.load(config_file)
+        except OSError as error:
+            raise ValueError(
+                f"Cannot read configuration file: {error}"
+            ) from None
+        except json.JSONDecodeError:
+            raise ValueError(
+                "Configuration file must contain valid JSON."
+            ) from None
+
+        if not isinstance(file_values, dict):
+            raise ValueError("Configuration file must contain a JSON object.")
+
+        unknown_keys = set(file_values) - set(values)
+        if unknown_keys:
+            raise ValueError(
+                f"Unknown configuration keys: {', '.join(sorted(unknown_keys))}"
+            )
+
+        values.update(file_values)
+
+    for key in values:
+        cli_value = getattr(args, key)
+        if cli_value is not None:
+            values[key] = cli_value
+
+    return ServerConfig(**values)
 
 def main() -> None:
     logging.basicConfig(

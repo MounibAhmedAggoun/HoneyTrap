@@ -1,5 +1,6 @@
 from honeytrap.__main__ import main, parse_args
 import pytest
+import json
 
 
 def test_invalid_port_argument_rejected(monkeypatch):
@@ -27,10 +28,10 @@ def test_default_arguments(monkeypatch):
 
     args = parse_args()
 
-    assert args.port == 2222
-    assert args.max_connections == 50
-    assert args.timeout == 30.0
-    assert args.host == "127.0.0.1"
+    assert args.host is None
+    assert args.port is None
+    assert args.max_connections is None
+    assert args.timeout is None
 
 
 def test_custom_arguments(monkeypatch):
@@ -68,9 +69,8 @@ def test_partial_custom_arguments(monkeypatch):
 
     args = parse_args()
 
-    assert args.port == 4444
-    assert args.max_connections == 50
-    assert args.timeout == 30.0
+    assert args.max_connections is None
+    assert args.timeout is None
 
 def test_scenario_arguments_default_values(monkeypatch):
     monkeypatch.setattr("sys.argv", ["honeytrap"])
@@ -180,6 +180,73 @@ def test_config_check_rejects_invalid_configuration(monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         ["honeytrap", "--config-check", "--port", "70000"],
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        main()
+
+    assert exc.value.code == 2
+
+def test_config_file_values(monkeypatch, tmp_path, capsys):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({
+            "host": "127.0.0.1",
+            "port": 3333,
+            "max_connections": 20,
+            "timeout": 10.0,
+        }),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config", str(config_file), "--config-check"],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Port: 3333" in output
+    assert "Max connections: 20" in output
+    assert "Timeout: 10.0s" in output
+
+
+def test_cli_arguments_override_config_file(monkeypatch, tmp_path, capsys):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({"port": 3333}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "honeytrap",
+            "--config",
+            str(config_file),
+            "--config-check",
+            "--port",
+            "4444",
+        ],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Port: 4444" in output
+
+
+def test_config_file_rejects_unknown_keys(monkeypatch, tmp_path):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({"unknown": True}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config", str(config_file), "--config-check"],
     )
 
     with pytest.raises(SystemExit) as exc:
