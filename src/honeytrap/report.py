@@ -164,3 +164,49 @@ def generate_event_timeline(events: list[dict]) -> list[dict]:
     ]
 
     return sorted(timeline, key=sort_key)
+
+def generate_session_summary(events: list[dict]) -> list[dict]:
+    sessions = {}
+
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+
+        event_type = event.get("event_type")
+        session_id = event.get("session_id")
+
+        if not isinstance(session_id, str) or not session_id:
+            continue
+
+        if event_type == "connection_opened":
+            details = event.get("details")
+            details = details if isinstance(details, dict) else {}
+
+            sessions[session_id] = {
+                "session_id": session_id,
+                "client_ip": details.get("client_ip"),
+                "client_port": details.get("client_port"),
+                "connected_at": event.get("timestamp"),
+                "disconnected_at": None,
+                "duration": None,
+                "status": "active",
+            }
+
+        elif event_type == "connection_closed" and session_id in sessions:
+            session = sessions[session_id]
+            details = event.get("details")
+            details = details if isinstance(details, dict) else {}
+
+            session["disconnected_at"] = event.get("timestamp")
+            duration = details.get("duration")
+
+            if (
+                isinstance(duration, (int, float))
+                and not isinstance(duration, bool)
+                and duration >= 0
+            ):
+                session["duration"] = duration
+
+            session["status"] = "closed"
+
+    return list(sessions.values())

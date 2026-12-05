@@ -76,6 +76,11 @@ def parse_args() -> argparse.Namespace:
         help="Display historical event and connection statistics",
     )
     parser.add_argument(
+        "--sessions",
+        action="store_true",
+        help="Display recorded connection sessions",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=20,
@@ -134,6 +139,15 @@ def main() -> None:
     )
 
     args = parse_args()
+    if args.sessions:
+        sessions = EventStorage().generate_sessions()
+
+        if not sessions:
+            print("No sessions recorded.")
+            return
+
+        print(json.dumps(sessions, indent=2))
+        return
 
     if args.stats:
         report = EventStorage().generate_report()

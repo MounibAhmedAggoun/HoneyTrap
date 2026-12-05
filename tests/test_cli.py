@@ -377,3 +377,44 @@ def test_stats_command_displays_historical_statistics(
     assert "Unique sessions: 1" in output
     assert "Unique clients: 1" in output
     assert "Average connection duration: 5.0s" in output
+
+def test_sessions_command_displays_recorded_sessions(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(
+        Event(
+            "connection_opened",
+            "session-1",
+            details={
+                "client_ip": "127.0.0.1",
+                "client_port": 54321,
+            },
+        )
+    )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["honeytrap", "--sessions"])
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert len(output) == 1
+    assert output[0]["session_id"] == "session-1"
+    assert output[0]["client_ip"] == "127.0.0.1"
+    assert output[0]["client_port"] == 54321
+    assert output[0]["status"] == "active"
+
+def test_sessions_command_handles_empty_storage(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["honeytrap", "--sessions"])
+
+    main()
+
+    assert capsys.readouterr().out.strip() == "No sessions recorded."
