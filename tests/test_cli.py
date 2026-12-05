@@ -478,3 +478,59 @@ def test_timeline_command_filters_by_event_type(
 
     assert len(output) == 1
     assert output[0]["event_type"] == "connection_opened"
+
+def test_export_report_command(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(
+        Event(
+            "connection_opened",
+            "session-1",
+            details={"client_ip": "127.0.0.1"},
+        )
+    )
+    storage.save(
+        Event(
+            "connection_closed",
+            "session-1",
+            details={"duration": 5.0},
+        )
+    )
+
+    monkeypatch.chdir(tmp_path)
+    output_path = "custom/reports/report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--export-report", "--report-output", output_path],
+    )
+
+    main()
+
+    report = json.loads((tmp_path / output_path).read_text())
+
+    assert report["total_events"] == 2
+    assert report["connections_opened"] == 1
+    assert report["connections_closed"] == 1
+    assert report["unique_sessions"] == 1
+    assert "Report exported to:" in capsys.readouterr().out
+
+def test_export_report_command_with_empty_storage(
+    monkeypatch, tmp_path
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--export-report"],
+    )
+
+    main()
+
+    output_path = tmp_path / "reports" / "event-report.json"
+    report = json.loads(output_path.read_text())
+
+    assert report["total_events"] == 0
+    assert report["unique_sessions"] == 0

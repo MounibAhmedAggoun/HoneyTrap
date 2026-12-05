@@ -1,6 +1,7 @@
 import argparse
 import json
 import logging
+from pathlib import Path
 
 from honeytrap.config import ServerConfig
 from honeytrap.runner import ScenarioRunner
@@ -55,6 +56,16 @@ def parse_args() -> argparse.Namespace:
         "--report",
         default="reports/scenario-report.json",
         help="Path where the scenario evaluation JSON report will be saved",
+    )
+    parser.add_argument(
+        "--export-report",
+        action="store_true",
+        help="Export a JSON report from recorded events",
+    )
+    parser.add_argument(
+        "--report-output",
+        default="reports/event-report.json",
+        help="Output path for the recorded-events report",
     )
     parser.add_argument(
         "--config-check",
@@ -144,6 +155,19 @@ def main() -> None:
     )
 
     args = parse_args()
+
+    if args.export_report:
+        report = EventStorage().generate_report()
+        output_path = Path(args.report_output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps(report, indent=2),
+            encoding="utf-8",
+        )
+
+        print(f"Report exported to: {output_path}")
+        print(f"Total events: {report['total_events']}")
+        return
 
     if args.timeline:
         if args.limit < 1:
