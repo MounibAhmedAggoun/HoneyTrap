@@ -131,11 +131,17 @@ def parse_args() -> argparse.Namespace:
     if args.limit is None:
         args.limit = 20
 
-    if args.report_output and not args.export_report:
+    if args.report_output is not None and not args.export_report:
         parser.error("--report-output requires --export-report")
 
-    if args.report and not args.run_scenarios:
+    if args.report is not None and not args.run_scenarios:
         parser.error("--report requires --run-scenarios")
+
+    if args.report_output == "":
+        parser.error("--report-output cannot be empty")
+
+    if args.report == "":
+        parser.error("--report cannot be empty")
 
     return args
 
