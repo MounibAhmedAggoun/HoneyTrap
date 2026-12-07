@@ -565,3 +565,30 @@ def test_sessions_command_filters_by_status(
     assert len(output) == 1
     assert output[0]["session_id"] == "active-session"
     assert output[0]["status"] == "active"
+
+def test_sessions_command_respects_limit(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+
+    for number in range(3):
+        storage.save(Event("connection_opened", f"session-{number}"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--sessions", "--limit", "2"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert len(output) == 2
+    assert [session["session_id"] for session in output] == [
+        "session-1",
+        "session-2",
+    ]

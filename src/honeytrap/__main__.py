@@ -207,6 +207,12 @@ def main() -> None:
                 if session.get("status") == args.session_status
             ]
 
+        if args.limit < 1:
+            print("Error: --limit must be a positive integer.")
+            raise SystemExit(2)
+
+        sessions = sessions[-args.limit:]
+
         if not sessions:
             print("No sessions recorded.")
             return
