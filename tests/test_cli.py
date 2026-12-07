@@ -730,3 +730,32 @@ def test_missing_config_file_rejected(monkeypatch, tmp_path):
         main()
 
     assert error.value.code == 2
+
+@pytest.mark.parametrize(
+    "config_values",
+    [
+        {"host": "0.0.0.0"},
+        {"port": 70000},
+        {"max_connections": 0},
+        {"timeout": 0},
+        {"timeout": float("nan")},
+    ],
+)
+def test_config_file_rejects_invalid_values(
+    monkeypatch, tmp_path, config_values
+):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps(config_values),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config", str(config_file), "--config-check"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    assert error.value.code == 2
