@@ -107,8 +107,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--limit",
         type=int,
-        default=20,
-        help="Maximum number of events to display (default: 20)",
+        default=None,
+        help="Maximum number of records to display (default: 20)",
     )
     parser.add_argument(
         "--event-type",
@@ -122,6 +122,14 @@ def parse_args() -> argparse.Namespace:
 
     if args.event_type and not (args.events or args.timeline):
         parser.error("--event-type requires --events or --timeline")
+
+    if args.limit is not None and not (
+        args.events or args.sessions or args.timeline
+    ):
+        parser.error("--limit requires --events, --sessions, or --timeline")
+
+    if args.limit is None:
+        args.limit = 20
 
     return args
 

@@ -625,3 +625,14 @@ def test_event_type_requires_events_or_timeline(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+def test_limit_requires_display_command(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--limit", "5"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
