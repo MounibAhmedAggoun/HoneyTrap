@@ -680,3 +680,15 @@ def test_invalid_numeric_arguments_rejected(monkeypatch, arguments, expected_cod
         parse_args()
 
     assert error.value.code == expected_code
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf"])
+def test_non_finite_timeout_rejected(monkeypatch, value):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--timeout", value],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    assert error.value.code == 2
