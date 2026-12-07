@@ -692,3 +692,28 @@ def test_non_finite_timeout_rejected(monkeypatch, value):
         main()
 
     assert error.value.code == 2
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{invalid json",
+        "[]",
+        '"not an object"',
+        "null",
+    ],
+)
+def test_config_file_rejects_invalid_json_structure(
+    monkeypatch, tmp_path, content
+):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(content, encoding="utf-8")
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config", str(config_file), "--config-check"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    assert error.value.code == 2
