@@ -25,10 +25,15 @@ class ServerConfig:
         ):
             raise ValueError("max_connections must be a positive integer.")
 
-        if (
-            isinstance(self.timeout, bool)
-            or not isinstance(self.timeout, (int, float))
-            or not math.isfinite(self.timeout)
-            or self.timeout <= 0
+        if isinstance(self.timeout, bool) or not isinstance(
+            self.timeout, (int, float)
         ):
+            raise ValueError("timeout must be a positive finite number.")
+
+        try:
+            valid_timeout = math.isfinite(self.timeout) and self.timeout > 0
+        except OverflowError:
+            valid_timeout = False
+
+        if not valid_timeout:
             raise ValueError("timeout must be a positive finite number.")

@@ -96,3 +96,7 @@ def test_invalid_timeout_types_rejected(timeout):
 def test_non_string_host_rejected():
     with pytest.raises(ValueError):
         ServerConfig(host=None)
+
+def test_extremely_large_timeout_rejected():
+    with pytest.raises(ValueError, match="positive finite number"):
+        ServerConfig(timeout=10**10000)
