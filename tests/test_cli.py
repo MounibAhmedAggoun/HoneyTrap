@@ -717,3 +717,16 @@ def test_config_file_rejects_invalid_json_structure(
         main()
 
     assert error.value.code == 2
+
+def test_missing_config_file_rejected(monkeypatch, tmp_path):
+    missing_file = tmp_path / "missing-config.json"
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config", str(missing_file), "--config-check"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    assert error.value.code == 2
