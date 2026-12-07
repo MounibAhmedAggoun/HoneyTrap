@@ -636,3 +636,14 @@ def test_limit_requires_display_command(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+def test_report_output_requires_export_report(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--report-output", "custom-report.json"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2

@@ -67,7 +67,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--report-output",
-        default="reports/event-report.json",
+        default=None,
         help="Output path for the recorded-events report",
     )
     command_group.add_argument(
@@ -131,6 +131,9 @@ def parse_args() -> argparse.Namespace:
     if args.limit is None:
         args.limit = 20
 
+    if args.report_output and not args.export_report:
+        parser.error("--report-output requires --export-report")
+
     return args
 
 
@@ -184,7 +187,9 @@ def main() -> None:
 
     if args.export_report:
         report = EventStorage().generate_report()
-        output_path = Path(args.report_output)
+        output_path = Path(
+            args.report_output or "reports/event-report.json"
+        )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(
             json.dumps(report, indent=2),
