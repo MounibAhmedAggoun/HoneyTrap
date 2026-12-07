@@ -534,3 +534,34 @@ def test_export_report_command_with_empty_storage(
 
     assert report["total_events"] == 0
     assert report["unique_sessions"] == 0
+
+def test_sessions_command_filters_by_status(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "active-session"))
+    storage.save(Event("connection_opened", "closed-session"))
+    storage.save(
+        Event(
+            "connection_closed",
+            "closed-session",
+            details={"duration": 5.0},
+        )
+    )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--sessions", "--session-status", "active"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert len(output) == 1
+    assert output[0]["session_id"] == "active-session"
+    assert output[0]["status"] == "active"

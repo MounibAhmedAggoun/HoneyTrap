@@ -92,6 +92,11 @@ def parse_args() -> argparse.Namespace:
         help="Display recorded connection sessions",
     )
     parser.add_argument(
+        "--session-status",
+        choices=("active", "closed"),
+        help="Filter sessions by connection status",
+    )
+    parser.add_argument(
         "--timeline",
         action="store_true",
         help="Display the chronological event timeline",
@@ -194,6 +199,13 @@ def main() -> None:
 
     if args.sessions:
         sessions = EventStorage().generate_sessions()
+
+        if args.session_status:
+            sessions = [
+                session
+                for session in sessions
+                if session.get("status") == args.session_status
+            ]
 
         if not sessions:
             print("No sessions recorded.")
