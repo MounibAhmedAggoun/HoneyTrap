@@ -658,3 +658,25 @@ def test_report_requires_run_scenarios(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+@pytest.mark.parametrize(
+    ("arguments", "expected_code"),
+    [
+        (["--events", "--limit", "abc"], 2),
+        (["--sessions", "--limit", "abc"], 2),
+        (["--timeline", "--limit", "abc"], 2),
+        (["--port", "abc"], 2),
+        (["--max-connections", "abc"], 2),
+        (["--timeout", "abc"], 2),
+    ],
+)
+def test_invalid_numeric_arguments_rejected(monkeypatch, arguments, expected_code):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", *arguments],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == expected_code
