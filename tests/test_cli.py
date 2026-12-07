@@ -660,6 +660,24 @@ def test_report_requires_run_scenarios(monkeypatch):
     assert error.value.code == 2
 
 @pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--export-report", "--report-output", ""],
+        ["--run-scenarios", "--report", ""],
+    ],
+)
+def test_empty_report_paths_rejected(monkeypatch, arguments):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", *arguments],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
+
+@pytest.mark.parametrize(
     ("arguments", "expected_code"),
     [
         (["--events", "--limit", "abc"], 2),
