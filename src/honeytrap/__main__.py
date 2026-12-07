@@ -57,7 +57,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--report",
-        default="reports/scenario-report.json",
+        default=None,
         help="Path where the scenario evaluation JSON report will be saved",
     )
     command_group.add_argument(
@@ -133,6 +133,9 @@ def parse_args() -> argparse.Namespace:
 
     if args.report_output and not args.export_report:
         parser.error("--report-output requires --export-report")
+
+    if args.report and not args.run_scenarios:
+        parser.error("--report requires --run-scenarios")
 
     return args
 
@@ -303,7 +306,9 @@ def main() -> None:
         ]
 
         report = ScenarioRunner().run(scenarios)
-        output_path = report.save_json(args.report)
+        output_path = report.save_json(
+            args.report or "reports/scenario-report.json"
+        )
 
         print(f"Scenarios: {report.total_scenarios}")
         print(f"Passed: {report.passed}")

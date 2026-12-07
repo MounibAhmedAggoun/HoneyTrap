@@ -81,7 +81,7 @@ def test_scenario_arguments_default_values(monkeypatch):
     args = parse_args()
 
     assert args.run_scenarios is False
-    assert args.report == "reports/scenario-report.json"
+    assert args.report is None
 
 
 def test_scenario_arguments_custom_values(monkeypatch):
@@ -641,6 +641,17 @@ def test_report_output_requires_export_report(monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         ["honeytrap", "--report-output", "custom-report.json"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
+
+def test_report_requires_run_scenarios(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--report", "custom-scenario-report.json"],
     )
 
     with pytest.raises(SystemExit) as error:
