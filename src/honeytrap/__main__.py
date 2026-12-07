@@ -120,6 +120,9 @@ def parse_args() -> argparse.Namespace:
     if args.session_status and not args.sessions:
         parser.error("--session-status requires --sessions")
 
+    if args.event_type and not (args.events or args.timeline):
+        parser.error("--event-type requires --events or --timeline")
+
     return args
 
 

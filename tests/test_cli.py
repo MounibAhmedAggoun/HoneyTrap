@@ -614,3 +614,14 @@ def test_session_status_requires_sessions(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+def test_event_type_requires_events_or_timeline(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--event-type", "connection_opened"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
