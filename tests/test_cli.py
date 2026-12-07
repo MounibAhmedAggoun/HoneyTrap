@@ -603,3 +603,14 @@ def test_conflicting_commands_are_rejected(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+def test_session_status_requires_sessions(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--session-status", "active"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2

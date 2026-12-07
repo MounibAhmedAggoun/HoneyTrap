@@ -115,7 +115,12 @@ def parse_args() -> argparse.Namespace:
         help="Filter events by event type",
     )
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    if args.session_status and not args.sessions:
+        parser.error("--session-status requires --sessions")
+
+    return args
 
 
 def load_config(args: argparse.Namespace) -> ServerConfig:
