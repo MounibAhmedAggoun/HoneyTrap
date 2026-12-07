@@ -777,3 +777,14 @@ def test_config_file_rejects_invalid_values(
         main()
 
     assert error.value.code == 2
+
+def test_empty_config_path_rejected(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--config", ""],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2

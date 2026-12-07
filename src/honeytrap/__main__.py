@@ -117,6 +117,9 @@ def parse_args() -> argparse.Namespace:
 
     args = parser.parse_args()
 
+    if args.config == "":
+        parser.error("--config cannot be empty")
+
     if args.session_status and not args.sessions:
         parser.error("--session-status requires --sessions")
 
