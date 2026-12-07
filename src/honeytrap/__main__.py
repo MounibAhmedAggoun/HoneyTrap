@@ -1,3 +1,4 @@
+
 import argparse
 import json
 import logging
@@ -24,6 +25,8 @@ def parse_args() -> argparse.Namespace:
         version="HoneyTrap 0.1.0",
     )
 
+    command_group = parser.add_mutually_exclusive_group()
+
     parser.add_argument(
         "--host",
         default=None,
@@ -47,7 +50,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Client inactivity timeout in seconds (default: 30)",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--run-scenarios",
         action="store_true",
         help="Run synthetic detection scenarios instead of starting the server",
@@ -57,7 +60,7 @@ def parse_args() -> argparse.Namespace:
         default="reports/scenario-report.json",
         help="Path where the scenario evaluation JSON report will be saved",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--export-report",
         action="store_true",
         help="Export a JSON report from recorded events",
@@ -67,7 +70,7 @@ def parse_args() -> argparse.Namespace:
         default="reports/event-report.json",
         help="Output path for the recorded-events report",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--config-check",
         action="store_true",
         help="Validate configuration and exit without starting the server",
@@ -76,17 +79,17 @@ def parse_args() -> argparse.Namespace:
         "--config",
         help="Path to a JSON configuration file",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--events",
         action="store_true",
         help="Display recorded events",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--stats",
         action="store_true",
         help="Display historical event and connection statistics",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--sessions",
         action="store_true",
         help="Display recorded connection sessions",
@@ -96,7 +99,7 @@ def parse_args() -> argparse.Namespace:
         choices=("active", "closed"),
         help="Filter sessions by connection status",
     )
-    parser.add_argument(
+    command_group.add_argument(
         "--timeline",
         action="store_true",
         help="Display the chronological event timeline",
@@ -113,6 +116,7 @@ def parse_args() -> argparse.Namespace:
     )
 
     return parser.parse_args()
+
 
 def load_config(args: argparse.Namespace) -> ServerConfig:
     values = {
@@ -152,6 +156,7 @@ def load_config(args: argparse.Namespace) -> ServerConfig:
             values[key] = cli_value
 
     return ServerConfig(**values)
+
 
 def main() -> None:
     logging.basicConfig(

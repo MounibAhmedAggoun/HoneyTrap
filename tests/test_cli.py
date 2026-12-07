@@ -592,3 +592,14 @@ def test_sessions_command_respects_limit(
         "session-1",
         "session-2",
     ]
+
+def test_conflicting_commands_are_rejected(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--stats", "--sessions"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
