@@ -280,6 +280,67 @@ def test_events_command_displays_recorded_events(
     assert len(output) == 1
     assert output[0]["session_id"] == "session-1"
 
+def test_events_command_text_format(monkeypatch, tmp_path, capsys):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--format", "text"],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Record 1" in output
+    assert "event_type: connection_opened" in output
+    assert "session_id: session-1" in output
+
+
+def test_sessions_command_text_format(monkeypatch, tmp_path, capsys):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--sessions", "--format", "text"],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Record 1" in output
+    assert "session_id: session-1" in output
+    assert "status: active" in output
+
+
+def test_timeline_command_text_format(monkeypatch, tmp_path, capsys):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(Event("connection_opened", "session-1"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--timeline", "--format", "text"],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+    assert "Record 1" in output
+    assert "event_type: connection_opened" in output
+
 
 def test_events_command_respects_limit(
     monkeypatch, tmp_path, capsys
@@ -782,6 +843,29 @@ def test_empty_config_path_rejected(monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         ["honeytrap", "--config", ""],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
+
+def test_format_requires_display_command(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--format", "text"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
+
+
+def test_invalid_output_format_rejected(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--format", "xml"],
     )
 
     with pytest.raises(SystemExit) as error:

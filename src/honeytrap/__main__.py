@@ -114,6 +114,13 @@ def parse_args() -> argparse.Namespace:
         "--event-type",
         help="Filter events by event type",
     )
+    parser.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("json", "text"),
+        default=None,
+        help="Output format for events, sessions, and timeline",
+    )
 
     args = parser.parse_args()
 
@@ -125,6 +132,13 @@ def parse_args() -> argparse.Namespace:
 
     if args.event_type and not (args.events or args.timeline):
         parser.error("--event-type requires --events or --timeline")
+
+    if args.output_format is not None and not (
+        args.events or args.sessions or args.timeline):
+        parser.error("--format requires --events, --sessions, or --timeline")
+
+    if args.output_format is None:
+        args.output_format = "json"
 
     if args.limit is not None and not (
         args.events or args.sessions or args.timeline
@@ -188,6 +202,30 @@ def load_config(args: argparse.Namespace) -> ServerConfig:
 
     return ServerConfig(**values)
 
+def display_records(
+    records: list[dict],
+    output_format: str,
+    empty_message: str,
+) -> None:
+    if not records:
+        print(empty_message)
+        return
+
+    if output_format == "json":
+        print(json.dumps(records, indent=2))
+        return
+
+    for index, record in enumerate(records, start=1):
+        print(f"Record {index}")
+
+        for key, value in record.items():
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, sort_keys=True)
+
+            print(f"  {key}: {value}")
+
+        if index < len(records):
+            print()
 
 def main() -> None:
     logging.basicConfig(
@@ -228,11 +266,11 @@ def main() -> None:
 
         selected_events = timeline[-args.limit:]
 
-        if not selected_events:
-            print("No timeline events recorded.")
-            return
-
-        print(json.dumps(selected_events, indent=2))
+        display_records(
+            selected_events,
+            args.output_format,
+            "No timeline events recorded.",
+        )
         return
 
     if args.sessions:
@@ -251,11 +289,11 @@ def main() -> None:
 
         sessions = sessions[-args.limit:]
 
-        if not sessions:
-            print("No sessions recorded.")
-            return
-
-        print(json.dumps(sessions, indent=2))
+        display_records(
+            sessions,
+            args.output_format,
+            "No sessions recorded.",
+        )
         return
 
     if args.stats:
@@ -285,11 +323,11 @@ def main() -> None:
 
         selected_events = events[-args.limit:]
 
-        if not selected_events:
-            print("No events recorded.")
-            return
-
-        print(json.dumps(selected_events, indent=2))
+        display_records(
+            selected_events,
+            args.output_format,
+            "No events recorded.",
+        )
         return
 
     if args.config_check:
