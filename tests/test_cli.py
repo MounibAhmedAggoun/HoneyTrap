@@ -872,3 +872,100 @@ def test_invalid_output_format_rejected(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+def test_events_command_respects_offset(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    for number in range(1, 6):
+        storage.save(Event("connection_opened", f"session-{number}"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--limit", "2", "--offset", "2"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert [event["session_id"] for event in output] == [
+        "session-2",
+        "session-3",
+    ]
+
+
+def test_sessions_command_respects_offset(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    for number in range(1, 6):
+        storage.save(Event("connection_opened", f"session-{number}"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--sessions", "--limit", "2", "--offset", "2"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert [session["session_id"] for session in output] == [
+        "session-2",
+        "session-3",
+    ]
+
+
+def test_timeline_command_respects_offset(
+    monkeypatch, tmp_path, capsys
+):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    for number in range(1, 6):
+        storage.save(Event("connection_opened", f"session-{number}"))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--timeline", "--limit", "2", "--offset", "2"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert [event["session_id"] for event in output] == [
+        "session-2",
+        "session-3",
+    ]
+
+def test_offset_requires_display_command(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--offset", "2"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
+
+
+def test_negative_offset_is_rejected(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--events", "--offset", "-1"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2

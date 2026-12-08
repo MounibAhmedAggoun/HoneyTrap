@@ -111,6 +111,12 @@ def parse_args() -> argparse.Namespace:
         help="Maximum number of records to display (default: 20)",
     )
     parser.add_argument(
+        "--offset",
+        type=int,
+        default=None,
+        help="Number of newest records to skip (default: 0)",
+    )
+    parser.add_argument(
         "--event-type",
         help="Filter events by event type",
     )
@@ -145,8 +151,19 @@ def parse_args() -> argparse.Namespace:
     ):
         parser.error("--limit requires --events, --sessions, or --timeline")
 
+    if args.offset is not None and not (
+        args.events or args.sessions or args.timeline
+    ):
+        parser.error("--offset requires --events, --sessions, or --timeline")
+
+    if args.offset is not None and args.offset < 0:
+        parser.error("--offset cannot be negative")
+
     if args.limit is None:
         args.limit = 20
+
+    if args.offset is None:
+        args.offset = 0
 
     if args.report_output is not None and not args.export_report:
         parser.error("--report-output requires --export-report")
@@ -264,7 +281,8 @@ def main() -> None:
                 if event.get("event_type") == args.event_type
             ]
 
-        selected_events = timeline[-args.limit:]
+        end = max(0, len(timeline) - args.offset)
+        selected_events = timeline[max(0, end - args.limit):end]
 
         display_records(
             selected_events,
@@ -287,7 +305,8 @@ def main() -> None:
             print("Error: --limit must be a positive integer.")
             raise SystemExit(2)
 
-        sessions = sessions[-args.limit:]
+        end = max(0, len(sessions) - args.offset)
+        sessions = sessions[max(0, end - args.limit):end]
 
         display_records(
             sessions,
@@ -321,7 +340,8 @@ def main() -> None:
                 if event.get("event_type") == args.event_type
             ]
 
-        selected_events = events[-args.limit:]
+        end = max(0, len(events) - args.offset)
+        selected_events = events[max(0, end - args.limit):end]
 
         display_records(
             selected_events,
