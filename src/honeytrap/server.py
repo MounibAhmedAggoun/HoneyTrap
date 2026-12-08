@@ -37,7 +37,9 @@ class TCPServer:
         self._lock = threading.Lock()
 
     def _record_event(self, event: Event) -> None:
-        self.events.append(event)
+        with self._lock:
+            self.events.append(event)
+
         self.storage.save(event)
 
     def start(self) -> None:
@@ -90,7 +92,8 @@ class TCPServer:
             client_port=client_address[1],
         )
 
-        self.sessions[session.session_id] = session
+        with self._lock:
+            self.sessions[session.session_id] = session
 
         self._record_event(
             Event(
@@ -120,17 +123,46 @@ class TCPServer:
 
         finally:
             client_socket.close()
-            session.close()
+
+            with self._lock:
+                session.close()
+                duration = session.duration
+                self.stats.connection_closed()
 
             self._record_event(
                 Event(
                     event_type=EventType.CONNECTION_CLOSED,
                     session_id=session.session_id,
-                    details={"duration": session.duration},
+                    details={"duration": duration},
                 )
             )
 
-            self.stats.connection_closed()
+    def snapshot_live_state(self) -> dict:
+        with self._lock:
+            sessions = [
+                {
+                    "session_id": session.session_id,
+                    "client_ip": session.client_ip,
+                    "client_port": session.client_port,
+                    "connected_at": session.connected_at.isoformat(),
+                    "disconnected_at": (
+                        session.disconnected_at.isoformat()
+                        if session.disconnected_at
+                        else None
+                    ),
+                    "duration": session.duration,
+                    "is_active": session.is_active,
+                }
+                for session in self.sessions.values()
+            ]
+
+            events = [event.to_dict() for event in self.events]
+
+            return {
+                "stats": self.stats.snapshot(),
+                "sessions": sessions,
+                "events": events,
+            }
 
     def stop(self) -> None:
         self.running = False
