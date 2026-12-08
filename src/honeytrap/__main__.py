@@ -6,6 +6,7 @@ from pathlib import Path
 
 from honeytrap.config import ServerConfig
 from honeytrap.dashboard import run_dashboard
+from honeytrap.evidence import generate_evidence_bundle
 from honeytrap.runner import ScenarioRunner
 from honeytrap.server import TCPServer
 from honeytrap.storage import EventStorage
@@ -66,10 +67,20 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Export a JSON report from recorded events",
     )
+    command_group.add_argument(
+        "--export-evidence",
+        action="store_true",
+        help="Export a complete investigation evidence bundle",
+    )
     parser.add_argument(
         "--report-output",
         default=None,
         help="Output path for the recorded-events report",
+    )
+    parser.add_argument(
+        "--evidence-output",
+        default=None,
+        help="Output path for the investigation evidence bundle",
     )
     command_group.add_argument(
         "--config-check",
@@ -174,6 +185,9 @@ def parse_args() -> argparse.Namespace:
     if args.report_output is not None and not args.export_report:
         parser.error("--report-output requires --export-report")
 
+    if args.evidence_output is not None and not args.export_evidence:
+        parser.error("--evidence-output requires --export-evidence")
+
     if args.report is not None and not args.run_scenarios:
         parser.error("--report requires --run-scenarios")
 
@@ -257,6 +271,25 @@ def main() -> None:
     )
 
     args = parse_args()
+
+    if args.export_evidence:
+        storage = EventStorage()
+        events = storage.load_all()
+        bundle = generate_evidence_bundle(events)
+
+        output_path = Path(
+            args.evidence_output or "reports/evidence-bundle.json"
+        )
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps(bundle, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+        print(f"Evidence bundle exported to: {output_path}")
+        print(f"Total events: {len(events)}")
+        print(f"SHA-256: {bundle['metadata']['events_sha256']}")
+        return
 
     if args.export_report:
         report = EventStorage().generate_report()

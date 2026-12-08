@@ -969,3 +969,52 @@ def test_negative_offset_is_rejected(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+
+def test_export_evidence_command(monkeypatch, tmp_path, capsys):
+    from honeytrap.events import Event
+    from honeytrap.storage import EventStorage
+
+    storage = EventStorage(tmp_path / "data" / "events.jsonl")
+    storage.save(
+        Event(
+            "connection_opened",
+            "session-1",
+            details={"client_ip": "127.0.0.1"},
+        )
+    )
+
+    monkeypatch.chdir(tmp_path)
+    output_path = "custom/evidence/bundle.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "honeytrap",
+            "--export-evidence",
+            "--evidence-output",
+            output_path,
+        ],
+    )
+
+    main()
+
+    bundle = json.loads((tmp_path / output_path).read_text())
+
+    assert bundle["metadata"]["event_count"] == 1
+    assert bundle["metadata"]["data_classification"] == (
+        "recorded_observations"
+    )
+    assert len(bundle["metadata"]["events_sha256"]) == 64
+    assert bundle["events"][0]["session_id"] == "session-1"
+    assert "Evidence bundle exported to:" in capsys.readouterr().out
+
+def test_evidence_output_requires_export_evidence(monkeypatch):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["honeytrap", "--evidence-output", "bundle.json"],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+
+    assert error.value.code == 2
