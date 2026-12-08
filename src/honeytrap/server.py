@@ -165,11 +165,17 @@ class TCPServer:
             }
 
     def stop(self) -> None:
-        self.running = False
+        with self._lock:
+            if not self.running:
+                return
 
-        if self.server_socket:
+            self.running = False
+            server_socket = self.server_socket
+            self.server_socket = None
+
+        if server_socket:
             try:
-                self.server_socket.close()
+                server_socket.close()
             except OSError:
                 pass
 

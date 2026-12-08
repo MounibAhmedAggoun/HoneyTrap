@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 from honeytrap.config import ServerConfig
+from honeytrap.dashboard import run_dashboard
 from honeytrap.runner import ScenarioRunner
 from honeytrap.server import TCPServer
 from honeytrap.storage import EventStorage
@@ -103,6 +104,11 @@ def parse_args() -> argparse.Namespace:
         "--timeline",
         action="store_true",
         help="Display the chronological event timeline",
+    )
+    command_group.add_argument(
+        "--dashboard",
+        action="store_true",
+        help="Start the live terminal dashboard",
     )
     parser.add_argument(
         "--limit",
@@ -394,6 +400,10 @@ def main() -> None:
         raise SystemExit(2) from error
 
     server = TCPServer(config=config)
+
+    if args.dashboard:
+        run_dashboard(server)
+        return
 
     print("=" * 40)
     print("           HoneyTrap v0.1")
