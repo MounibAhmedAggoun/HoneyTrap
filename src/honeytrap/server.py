@@ -7,7 +7,7 @@ from honeytrap.event_types import EventType
 from honeytrap.events import Event
 from honeytrap.session import Session
 from honeytrap.stats import ServerStats
-from honeytrap.storage import EventStorage
+from honeytrap.storage import EventStorage, SQLiteEventStorage
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ class TCPServer:
     def __init__(
         self,
         config: ServerConfig | None = None,
-        storage: EventStorage | None = None,
+        storage: EventStorage | SQLiteEventStorage | None = None,
     ):
         self.config = config or ServerConfig()
 

@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from honeytrap.__main__ import main, parse_args
+from honeytrap.__main__ import create_storage, main, parse_args
+from honeytrap.config import ServerConfig
+from honeytrap.storage import EventStorage, SQLiteEventStorage
 
 
 def test_invalid_port_argument_rejected(monkeypatch):
@@ -1018,3 +1020,91 @@ def test_evidence_output_requires_export_evidence(monkeypatch):
         parse_args()
 
     assert error.value.code == 2
+
+def test_create_storage_uses_jsonl_backend(tmp_path):
+    storage_path = tmp_path / "events.jsonl"
+    config = ServerConfig(
+        storage_backend="jsonl",
+        storage_path=str(storage_path),
+    )
+
+    storage = create_storage(config)
+
+    assert isinstance(storage, EventStorage)
+    assert storage.file_path == storage_path
+
+
+def test_create_storage_uses_sqlite_backend(tmp_path):
+    storage_path = tmp_path / "events.db"
+    config = ServerConfig(
+        storage_backend="sqlite",
+        storage_path=str(storage_path),
+    )
+
+    storage = create_storage(config)
+
+    assert isinstance(storage, SQLiteEventStorage)
+    assert storage.file_path == storage_path
+    assert storage_path.exists()
+
+def test_load_config_reads_storage_settings(tmp_path):
+    from argparse import Namespace
+
+    from honeytrap.__main__ import load_config
+
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "storage_backend": "sqlite",
+                "storage_path": "data/custom.db",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    args = Namespace(
+        config=str(config_path),
+        host=None,
+        port=None,
+        max_connections=None,
+        timeout=None,
+        storage_backend=None,
+        storage_path=None,
+    )
+
+    config = load_config(args)
+
+    assert config.storage_backend == "sqlite"
+    assert config.storage_path == "data/custom.db"
+
+def test_cli_storage_settings_override_config_file(tmp_path):
+    from argparse import Namespace
+
+    from honeytrap.__main__ import load_config
+
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "storage_backend": "jsonl",
+                "storage_path": "data/default.jsonl",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    args = Namespace(
+        config=str(config_path),
+        host=None,
+        port=None,
+        max_connections=None,
+        timeout=None,
+        storage_backend="sqlite",
+        storage_path="data/override.db",
+    )
+
+    config = load_config(args)
+
+    assert config.storage_backend == "sqlite"
+    assert config.storage_path == "data/override.db"

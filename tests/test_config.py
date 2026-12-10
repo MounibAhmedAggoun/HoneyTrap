@@ -100,3 +100,20 @@ def test_non_string_host_rejected():
 def test_extremely_large_timeout_rejected():
     with pytest.raises(ValueError, match="positive finite number"):
         ServerConfig(timeout=10**10000)
+
+def test_default_retention_is_disabled():
+    config = ServerConfig()
+
+    assert config.retention_days is None
+
+
+def test_custom_retention_days():
+    config = ServerConfig(retention_days=30)
+
+    assert config.retention_days == 30
+
+
+@pytest.mark.parametrize("days", [0, -1, True, 1.5, "30"])
+def test_invalid_retention_days_rejected(days):
+    with pytest.raises(ValueError, match="retention_days"):
+        ServerConfig(retention_days=days)

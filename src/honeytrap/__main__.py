@@ -9,7 +9,7 @@ from honeytrap.dashboard import run_dashboard
 from honeytrap.evidence import generate_evidence_bundle
 from honeytrap.runner import ScenarioRunner
 from honeytrap.server import TCPServer
-from honeytrap.storage import EventStorage
+from honeytrap.storage import EventStorage, SQLiteEventStorage
 from honeytrap.synthetic import (
     generate_benign_scenario,
     generate_rapid_reconnect_scenario,
@@ -17,6 +17,12 @@ from honeytrap.synthetic import (
     generate_suspicious_scenario,
 )
 
+
+def create_storage(config: ServerConfig):
+    if config.storage_backend == "sqlite":
+        return SQLiteEventStorage(config.storage_path)
+
+    return EventStorage(config.storage_path)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="HoneyTrap local honeypot")
@@ -51,6 +57,23 @@ def parse_args() -> argparse.Namespace:
         type=float,
         default=None,
         help="Client inactivity timeout in seconds (default: 30)",
+    )
+    parser.add_argument(
+        "--storage-backend",
+        choices=("jsonl", "sqlite"),
+        default=None,
+        help="Event storage backend (default: jsonl)",
+    )
+    parser.add_argument(
+        "--storage-path",
+        default=None,
+        help="Path to the event storage file",
+    )
+    parser.add_argument(
+        "--retention-days",
+        type=int,
+        default=None,
+        help="Delete stored events older than this many days (disabled by default)",
     )
     command_group.add_argument(
         "--run-scenarios",
@@ -206,6 +229,9 @@ def load_config(args: argparse.Namespace) -> ServerConfig:
         "port": 2222,
         "max_connections": 50,
         "timeout": 30.0,
+        "storage_backend": "jsonl",
+        "storage_path": "data/events.jsonl",
+        "retention_days": None,
     }
 
     if args.config:
@@ -233,7 +259,7 @@ def load_config(args: argparse.Namespace) -> ServerConfig:
         values.update(file_values)
 
     for key in values:
-        cli_value = getattr(args, key)
+        cli_value = getattr(args, key, None)
         if cli_value is not None:
             values[key] = cli_value
 
@@ -272,8 +298,14 @@ def main() -> None:
 
     args = parse_args()
 
+    try:
+        config = load_config(args)
+    except ValueError as error:
+        print(f"Configuration error: {error}")
+        raise SystemExit(2) from error
+
     if args.export_evidence:
-        storage = EventStorage()
+        storage = create_storage(config)
         events = storage.load_all()
         bundle = generate_evidence_bundle(events)
 
@@ -292,7 +324,7 @@ def main() -> None:
         return
 
     if args.export_report:
-        report = EventStorage().generate_report()
+        report = create_storage(config).generate_report()
         output_path = Path(
             args.report_output or "reports/event-report.json"
         )
@@ -311,7 +343,7 @@ def main() -> None:
             print("Error: --limit must be a positive integer.")
             raise SystemExit(2)
 
-        timeline = EventStorage().generate_timeline()
+        timeline = create_storage(config).generate_timeline()
 
         if args.event_type:
             timeline = [
@@ -331,7 +363,7 @@ def main() -> None:
         return
 
     if args.sessions:
-        sessions = EventStorage().generate_sessions()
+        sessions = create_storage(config).generate_sessions()
 
         if args.session_status:
             sessions = [
@@ -355,7 +387,7 @@ def main() -> None:
         return
 
     if args.stats:
-        report = EventStorage().generate_report()
+        report = create_storage(config).generate_report()
 
         print(f"Total events: {report['total_events']}")
         print(f"Connections opened: {report['connections_opened']}")
@@ -370,7 +402,7 @@ def main() -> None:
             print("Error: --limit must be a positive integer.")
             raise SystemExit(2)
 
-        events = EventStorage().load_all()
+        events =create_storage(config).load_all()
 
         if args.event_type:
             events = [
@@ -426,13 +458,10 @@ def main() -> None:
         print(f"Report saved to: {output_path}")
         return
 
-    try:
-        config = load_config(args)
-    except ValueError as error:
-        print(f"Configuration error: {error}")
-        raise SystemExit(2) from error
-
-    server = TCPServer(config=config)
+    server = TCPServer(
+        config=config,
+        storage=create_storage(config),
+    )
 
     if args.dashboard:
         run_dashboard(server)

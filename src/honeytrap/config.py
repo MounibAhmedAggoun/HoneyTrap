@@ -1,3 +1,4 @@
+
 import math
 from dataclasses import dataclass
 
@@ -8,6 +9,9 @@ class ServerConfig:
     port: int = 2222
     max_connections: int = 50
     timeout: float = 30.0
+    storage_backend: str = "jsonl"
+    storage_path: str = "data/events.jsonl"
+    retention_days: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.host, str):
@@ -37,3 +41,14 @@ class ServerConfig:
 
         if not valid_timeout:
             raise ValueError("timeout must be a positive finite number.")
+
+        if self.storage_backend not in ("jsonl", "sqlite"):
+            raise ValueError("storage_backend must be 'jsonl' or 'sqlite'.")
+
+        if not isinstance(self.storage_path, str) or not self.storage_path.strip():
+            raise ValueError("storage_path must be a non-empty string.")
+
+        if self.retention_days is not None and (
+            type(self.retention_days) is not int or self.retention_days < 1
+        ):
+            raise ValueError("retention_days must be a positive integer or None.")
